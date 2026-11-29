@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { categories, menuItems, extraItems, takeAwayItems } from '../data/menuData';
 import { MenuItemCard } from '../components/MenuItemCard';
@@ -23,14 +23,22 @@ import {
   Sparkles
 } from 'lucide-react';
 
-export const MenuPage: React.FC = () => {
+interface MenuPageProps {
+  searchQuery?: string;
+  setSearchQuery?: (query: string) => void;
+}
+
+export const MenuPage: React.FC<MenuPageProps> = ({
+  searchQuery: externalSearchQuery,
+  setSearchQuery: externalSetSearchQuery,
+}) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = searchParams.get('category');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(initialCategory || null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [internalSearchQuery, setInternalSearchQuery] = useState('');
+  const searchQuery = externalSearchQuery !== undefined ? externalSearchQuery : internalSearchQuery;
+  const setSearchQuery = externalSetSearchQuery || setInternalSearchQuery;
   const [headerHeight, setHeaderHeight] = useState(84);
-  const stickySearchInputRef = useRef<HTMLInputElement>(null);
 
   // Measure sticky header height to dynamically stick category bar directly beneath it
   useEffect(() => {
@@ -152,63 +160,14 @@ export const MenuPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. STICKY CATEGORY & COMPACT SEARCH NAVIGATION BAR */}
+      {/* 2. STICKY HORIZONTAL CATEGORY NAVIGATION BAR */}
       <div
         className="sticky z-30 bg-[#fbfbf9]/95 backdrop-blur-md border-b border-stone-200 py-2 sm:py-2.5 px-3 sm:px-4 shadow-xs"
         style={{ top: `${headerHeight}px` }}
       >
-        <div className="max-w-7xl mx-auto flex items-center gap-2 sm:gap-3">
-          {/* A. Compact Search Icon & Expandable Input (Accessible while scrolling) */}
-          <div className="relative shrink-0 flex items-center">
-            {isSearchExpanded || searchQuery ? (
-              <div className="flex items-center gap-1.5 bg-white border border-emerald-600/50 ring-2 ring-emerald-500/20 rounded-xl sm:rounded-2xl px-2.5 py-1.5 shadow-xs w-44 sm:w-56 md:w-64 transition-all">
-                <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700 shrink-0" />
-                <input
-                  ref={stickySearchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search food... / ይፈልጉ"
-                  className="w-full bg-transparent text-xs sm:text-sm text-stone-800 placeholder:text-stone-400 focus:outline-none"
-                />
-                {searchQuery ? (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="p-0.5 text-stone-400 hover:text-stone-700 rounded-full shrink-0"
-                    aria-label="Clear search"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => setIsSearchExpanded(false)}
-                    className="p-0.5 text-stone-400 hover:text-stone-700 rounded-full shrink-0"
-                    aria-label="Close search"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            ) : (
-              <button
-                onClick={() => {
-                  setIsSearchExpanded(true);
-                  setTimeout(() => stickySearchInputRef.current?.focus(), 60);
-                }}
-                className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl bg-white text-stone-700 hover:text-emerald-700 hover:bg-stone-50 border border-stone-200 shadow-xs shrink-0 transition-all cursor-pointer"
-                title="Search menu items (ምግቦችን ይፈልጉ)"
-                aria-label="Search menu items"
-              >
-                <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Subtle vertical divider */}
-          <div className="h-5 w-px bg-stone-200 shrink-0 hidden sm:block" />
-
-          {/* B. Horizontal Food Category Navigation Bar */}
-          <div className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar scroll-smooth py-0.5">
+        <div className="max-w-7xl mx-auto flex items-center">
+          {/* Horizontal Food Category Navigation Bar */}
+          <div className="w-full flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar scroll-smooth py-0.5">
             {/* All Categories Button */}
             <button
               onClick={(e) => {

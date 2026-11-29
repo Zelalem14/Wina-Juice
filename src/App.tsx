@@ -19,11 +19,19 @@ function AppContent() {
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
   const [isCallModalOpen, setIsCallModalOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [menuSearchQuery, setMenuSearchQuery] = useState('');
   const location = useLocation();
 
   const isHomePage = location.pathname === '/';
   const isMenuPage = location.pathname === '/menu' || location.pathname.startsWith('/category');
   const isBranchesPage = location.pathname === '/branches';
+
+  // Clear menu search query when navigating away from menu/category pages
+  useEffect(() => {
+    if (location.pathname !== '/menu' && !location.pathname.startsWith('/category')) {
+      setMenuSearchQuery('');
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -45,6 +53,8 @@ function AppContent() {
         selectedBranch={selectedBranch}
         setSelectedBranch={setSelectedBranch}
         onOpenCallModal={() => setIsCallModalOpen(true)}
+        searchQuery={menuSearchQuery}
+        setSearchQuery={setMenuSearchQuery}
       />
 
       {/* Page Routing (pb-20 on mobile for bottom navigation bar clearance) */}
@@ -54,7 +64,15 @@ function AppContent() {
           <Route path="/" element={<HomePage />} />
 
           {/* Dedicated Menu Page (Complete menu with categories, items, prices, images) */}
-          <Route path="/menu" element={<MenuPage />} />
+          <Route
+            path="/menu"
+            element={
+              <MenuPage
+                searchQuery={menuSearchQuery}
+                setSearchQuery={setMenuSearchQuery}
+              />
+            }
+          />
 
           {/* Dedicated About Page (Popular categories, hours, branches & story) */}
           <Route path="/about" element={<AboutPage />} />
