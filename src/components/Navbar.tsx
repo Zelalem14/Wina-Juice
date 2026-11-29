@@ -14,7 +14,7 @@ import {
 import { branchContacts } from '../data/menuData';
 
 interface NavbarProps {
-  onOpenQRCode: () => void;
+  onOpenQRCode?: () => void;
   selectedBranch: string;
   setSelectedBranch: (id: string) => void;
   onOpenCallModal?: () => void;
@@ -23,7 +23,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
-  onOpenQRCode,
+  onOpenQRCode: _onOpenQRCode,
   selectedBranch,
   setSelectedBranch,
   onOpenCallModal,
@@ -365,11 +365,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </Link>
 
                   {/* 2. QR Code Section */}
-                  <button
-                    onClick={() => {
-                      closeMobileMenu();
-                      onOpenQRCode();
-                    }}
+                  <Link
+                    to="/qrcode"
+                    onClick={closeMobileMenu}
                     className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-white text-black hover:bg-stone-100 active:scale-[0.98] transition-all duration-200 text-left group shadow-sm"
                     title="View & Download Digital QR Code"
                   >
@@ -382,7 +380,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </span>
                     </div>
                     <ChevronRight className="w-4 h-4 stroke-[2.5] text-stone-500 group-hover:text-black group-hover:translate-x-0.5 transition-all shrink-0 ml-1.5" />
-                  </button>
+                  </Link>
                 </div>
               )}
             </div>

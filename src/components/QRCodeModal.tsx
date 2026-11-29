@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
-import QRCode from 'qrcode';
+import React, { useState, useEffect } from 'react';
 import { X, Download, Printer, Check, Copy, Sparkles, Smartphone, ExternalLink } from 'lucide-react';
-import { branchContacts } from '../data/menuData';
+import { generateBrandedQRDataUrl, downloadBrandedQRCode } from '../utils/qrCodeGenerator';
 
 interface QRCodeModalProps {
   isOpen: boolean;
@@ -10,12 +9,17 @@ interface QRCodeModalProps {
 
 export const QRCodeModal: React.FC<QRCodeModalProps> = ({ isOpen, onClose }) => {
   // Determine default public deployed URL
-  const defaultUrl = 'https://wina-juice.vercel.app';
-  const [targetUrl, setTargetUrl] = useState<string>(() => {
+  const defaultUrl = 'https://wina-juice.vercel.app/menu';
+  const [targetUrl] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const origin = window.location.origin;
-      if (origin && !origin.includes('localhost') && !origin.includes('127.0.0.1') && !origin.includes('192.168.')) {
-        return origin;
+      if (
+        origin &&
+        !origin.includes('localhost') &&
+        !origin.includes('127.0.0.1') &&
+        !origin.includes('192.168.')
+      ) {
+        return `${origin}/menu`;
       }
     }
     return defaultUrl;
@@ -23,54 +27,58 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({ isOpen, onClose }) => 
 
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copied, setCopied] = useState<boolean>(false);
-  const [viewMode, setViewMode] = useState<'qr-only' | 'table-card'>('table-card');
-  const printRef = useRef<HTMLDivElement>(null);
+  const [isDownloading, setIsDownloading] = useState<boolean>(false);
 
-  // Generate QR Code data URL whenever targetUrl changes
+  // Generate branded QR code with central logo whenever targetUrl or modal open state changes
   useEffect(() => {
-    if (!targetUrl) return;
+    if (!isOpen) return;
 
-    QRCode.toDataURL(targetUrl, {
-      width: 1200,
-      margin: 2,
-      errorCorrectionLevel: 'H',
-      color: {
-        dark: '#14532d', // Wina signature deep forest green
-        light: '#ffffff'
-      }
+    let isCancelled = false;
+    generateBrandedQRDataUrl(targetUrl, {
+      size: 1024,
+      logoUrl: '/wina-logo.png',
+      logoRatio: 0.22,
+      primaryColor: '#064e3b',
+      secondaryColor: '#ea580c',
     })
-      .then((url) => setQrDataUrl(url))
-      .catch((err) => console.error('Failed to generate QR code:', err));
-  }, [targetUrl]);
+      .then((url) => {
+        if (!isCancelled) {
+          setQrDataUrl(url);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to generate QR code in modal:', err);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [isOpen, targetUrl]);
 
   if (!isOpen) return null;
 
-  const handleCopyUrl = () => {
-    navigator.clipboard.writeText(targetUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(targetUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback
+    }
   };
 
   const handleDownloadPNG = async (resolution: number = 2048) => {
+    setIsDownloading(true);
     try {
-      const highResUrl = await QRCode.toDataURL(targetUrl, {
-        width: resolution,
-        margin: 3,
-        errorCorrectionLevel: 'H',
-        color: {
-          dark: '#14532d',
-          light: '#ffffff'
-        }
-      });
-
-      const link = document.createElement('a');
-      link.download = `wina-juice-menu-qr-${resolution}px.png`;
-      link.href = highResUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      await downloadBrandedQRCode(
+        targetUrl,
+        resolution,
+        `wina-juice-menu-qr-${resolution}px.png`
+      );
     } catch (err) {
       console.error('Download error:', err);
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -80,192 +88,123 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({ isOpen, onClose }) => 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-stone-200 overflow-hidden flex flex-col my-auto max-h-[95vh]">
+      <div className="relative w-full max-w-sm sm:max-w-md bg-white rounded-3xl shadow-2xl border border-stone-200 overflow-hidden flex flex-col my-auto max-h-[95vh] animate-in fade-in zoom-in-95 duration-200">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200 bg-stone-50 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
-              <Smartphone className="w-5 h-5" />
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-stone-200 bg-stone-50 shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-xl bg-emerald-100 text-emerald-800">
+              <Smartphone className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-stone-900 font-serif">
-                Wina Juice Digital Menu QR Code
+              <h3 className="text-sm sm:text-base font-bold text-stone-900 font-serif">
+                Digital Menu QR Code
               </h3>
-              <p className="text-xs text-stone-500">
-                Print-ready scannable QR code & table tent cards
-              </p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-2 text-stone-400 hover:text-stone-700 rounded-xl hover:bg-stone-200/60 transition-colors"
+            className="p-1.5 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-200/60 transition-colors cursor-pointer"
+            aria-label="Close QR Code Modal"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Modal Body */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1">
-          {/* Target Permanent URL Input */}
-          <div className="bg-stone-50 p-4 rounded-2xl border border-stone-200">
-            <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-              Target Public Menu Website URL
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                type="url"
-                value={targetUrl}
-                onChange={(e) => setTargetUrl(e.target.value)}
-                placeholder="https://wina-juice.vercel.app"
-                className="flex-1 px-3.5 py-2 text-sm bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+        {/* Modal Body: Centered QR Card */}
+        <div className="p-5 overflow-y-auto space-y-3 flex-1 flex flex-col items-center text-center">
+          {/* Title Above QR Code */}
+          <div>
+            <h1 className="text-2xl font-extrabold font-serif text-emerald-950 tracking-tight">
+              Wina Juice
+            </h1>
+            <p className="text-[11px] font-bold text-orange-600 mt-0.5">
+              ዊና ጁስ • Fresh Flavors
+            </p>
+          </div>
+
+          {/* Centered Branded QR Code Container */}
+          <div className="p-2.5 bg-white rounded-2xl border-2 border-stone-200/90 shadow-sm flex items-center justify-center">
+            {qrDataUrl ? (
+              <img
+                src={qrDataUrl}
+                alt="Wina Juice Digital Menu QR Code"
+                className="w-48 h-48 sm:w-52 sm:h-52 object-contain rounded-xl block mx-auto"
               />
+            ) : (
+              <div className="w-48 h-48 sm:w-52 sm:h-52 flex items-center justify-center text-xs text-stone-400 bg-stone-50 rounded-xl">
+                Generating QR code...
+              </div>
+            )}
+          </div>
+
+          {/* Subtitle Below QR Code */}
+          <div>
+            <p className="text-xs sm:text-sm font-semibold text-stone-800">
+              Scan to explore our menu.
+            </p>
+            <p className="text-[10px] text-stone-500 mt-0.5">
+              በስልክዎ ካሜራ ስካን በማድረግ ሜኑውን ይመልከቱ
+            </p>
+          </div>
+
+          {/* Target URL Display */}
+          <div className="w-full bg-stone-50 p-2.5 rounded-xl border border-stone-200 flex items-center justify-between gap-2 text-left">
+            <div className="min-w-0 flex-1 pl-1">
+              <span className="block text-[9px] uppercase font-bold text-stone-400 tracking-wider">
+                Menu Target URL
+              </span>
+              <span className="block text-[11px] font-mono font-semibold text-emerald-900 truncate" title={targetUrl}>
+                {targetUrl}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 onClick={handleCopyUrl}
-                className="px-3.5 py-2 text-xs font-bold bg-white text-stone-700 border border-stone-300 rounded-xl hover:bg-stone-100 transition-colors flex items-center gap-1.5 shrink-0"
-                title="Copy link to clipboard"
+                className="px-2 py-1 text-[11px] font-bold bg-white text-stone-700 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors flex items-center gap-1"
+                title="Copy link"
               >
-                {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-stone-600" />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
               <a
                 href={targetUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 text-stone-500 hover:text-emerald-700 rounded-xl hover:bg-stone-200/60 transition-colors"
-                title="Open live website in new tab"
+                className="p-1 text-stone-500 hover:text-emerald-700 rounded-lg hover:bg-stone-200/60 transition-colors"
+                title="Open menu"
               >
-                <ExternalLink className="w-4 h-4" />
+                <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
-            <p className="text-[11px] text-stone-500 mt-2">
-              ✅ Points directly to your live public Vercel production domain. Works on any iPhone & Android camera.
-            </p>
-          </div>
-
-          {/* View Mode Switcher */}
-          <div className="flex items-center justify-center gap-2">
-            <button
-              onClick={() => setViewMode('table-card')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                viewMode === 'table-card'
-                  ? 'bg-emerald-700 text-white shadow-md'
-                  : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-              }`}
-            >
-              Printable Table Card
-            </button>
-            <button
-              onClick={() => setViewMode('qr-only')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                viewMode === 'qr-only'
-                  ? 'bg-emerald-700 text-white shadow-md'
-                  : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-              }`}
-            >
-              QR Code Only
-            </button>
-          </div>
-
-          {/* Preview Container */}
-          <div className="flex justify-center">
-            {viewMode === 'table-card' ? (
-              /* Printable Branded Table Tent Card */
-              <div
-                ref={printRef}
-                id="printable-card"
-                className="w-full max-w-sm bg-gradient-to-b from-emerald-900 via-emerald-800 to-emerald-950 text-white p-6 rounded-3xl shadow-xl border-4 border-emerald-600 flex flex-col items-center text-center relative overflow-hidden"
-              >
-                {/* Authentic Wina Juice Brand Logo */}
-                <div className="w-14 h-14 rounded-2xl overflow-hidden shadow-lg border-2 border-emerald-400/50 mb-3 bg-white">
-                  <img
-                    src="/wina-logo.png"
-                    alt="Wina Juice Logo"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-
-                <h4 className="text-2xl font-extrabold font-serif text-white tracking-tight">
-                  Wina Juice <span className="text-red-400">|</span> <span className="text-emerald-300">ዊና ጁስ</span>
-                </h4>
-                <p className="text-xs text-emerald-200 mt-1 font-medium">
-                  Scan to View Digital Menu • በስልክዎ ስካን ያድርጉ
-                </p>
-
-                {/* QR Code Container with High-Contrast White Background */}
-                <div className="bg-white p-3.5 rounded-2xl shadow-2xl my-4 border-2 border-emerald-400">
-                  {qrDataUrl ? (
-                    <img
-                      src={qrDataUrl}
-                      alt="Wina Juice Menu QR Code"
-                      className="w-48 h-48 object-contain rounded-lg"
-                    />
-                  ) : (
-                    <div className="w-48 h-48 flex items-center justify-center text-xs text-stone-400">
-                      Generating...
-                    </div>
-                  )}
-                </div>
-
-                <div className="text-[11px] text-emerald-100 font-semibold mb-3 flex items-center gap-1.5 justify-center">
-                  <Sparkles className="w-3.5 h-3.5 text-yellow-300 shrink-0" />
-                  <span>Fresh Juices • Burgers • Pizza • Traditional</span>
-                </div>
-
-                {/* 6 Branches Quick Phone Numbers */}
-                <div className="w-full pt-3 border-t border-emerald-700/60 text-[10px] text-emerald-200/90 grid grid-cols-2 gap-x-2 gap-y-1 text-left">
-                  {branchContacts.map((b) => (
-                    <div key={b.id} className="truncate">
-                      <span className="font-bold text-white">{b.nameAm}:</span> {b.phone}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              /* QR Code Only Display */
-              <div className="bg-white p-6 rounded-3xl shadow-xl border-2 border-stone-200 flex flex-col items-center">
-                {qrDataUrl ? (
-                  <img
-                    src={qrDataUrl}
-                    alt="Wina Juice QR Code"
-                    className="w-64 h-64 object-contain rounded-xl"
-                  />
-                ) : (
-                  <div className="w-64 h-64 flex items-center justify-center text-stone-400">
-                    Generating...
-                  </div>
-                )}
-                <span className="text-xs text-stone-500 font-mono mt-3 text-center truncate max-w-xs">
-                  {targetUrl}
-                </span>
-              </div>
-            )}
           </div>
         </div>
 
         {/* Modal Footer Controls */}
-        <div className="px-6 py-4 bg-stone-50 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="text-xs text-stone-500">
-            High-DPI 2048x2048 PNG &bull; Crisp error-correction Level H
+        <div className="px-5 py-3 bg-stone-50 border-t border-stone-200 flex items-center justify-between gap-2 shrink-0">
+          <div className="text-[10px] text-stone-500 flex items-center gap-1">
+            <Sparkles className="w-3 h-3 text-orange-500" />
+            <span>High-DPI 2048px &bull; Level H</span>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={() => handleDownloadPNG(2048)}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition-all flex items-center gap-1.5 shadow-sm"
-              title="Download high-resolution 2048px PNG file"
+              disabled={isDownloading}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-800 hover:bg-emerald-900 text-white transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
+              title="Download high-resolution print-ready PNG"
             >
-              <Download className="w-4 h-4" />
-              <span>Download PNG (2048px)</span>
+              <Download className="w-3.5 h-3.5 text-orange-300" />
+              <span>{isDownloading ? 'Downloading...' : 'Download QR'}</span>
             </button>
 
             <button
               onClick={handlePrint}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-white text-stone-800 border border-stone-300 hover:bg-stone-100 transition-all flex items-center gap-1.5 shadow-sm"
-              title="Print table card"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-stone-800 border border-stone-300 hover:bg-stone-100 transition-all flex items-center gap-1 shadow-sm active:scale-95 cursor-pointer"
+              title="Print QR code"
             >
-              <Printer className="w-4 h-4" />
-              <span>Print Table Card</span>
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print</span>
             </button>
           </div>
         </div>

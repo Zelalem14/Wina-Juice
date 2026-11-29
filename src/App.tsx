@@ -10,6 +10,7 @@ import { MenuPage } from './pages/MenuPage';
 import { AboutPage } from './pages/AboutPage';
 import { BranchesPage } from './pages/BranchesPage';
 import { CategoryPage } from './pages/CategoryPage';
+import { QRCodePage } from './pages/QRCodePage';
 import { LanguageProvider } from './context/LanguageContext';
 import { branchContacts } from './data/menuData';
 import { ArrowUp } from 'lucide-react';
@@ -25,6 +26,7 @@ function AppContent() {
   const isHomePage = location.pathname === '/';
   const isMenuPage = location.pathname === '/menu' || location.pathname.startsWith('/category');
   const isBranchesPage = location.pathname === '/branches';
+  const isQRCodePage = location.pathname === '/qrcode' || location.pathname === '/qr';
 
   // Clear menu search query when navigating away from menu/category pages
   useEffect(() => {
@@ -83,13 +85,17 @@ function AppContent() {
           {/* Dedicated Category Pages */}
           <Route path="/category/:categoryId" element={<CategoryPage />} />
 
+          {/* Dedicated Digital QR Code Page */}
+          <Route path="/qrcode" element={<QRCodePage />} />
+          <Route path="/qr" element={<QRCodePage />} />
+
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
 
-      {/* Footer (Rendered on About page only, keeping Home, Menu & Branches short & focused) */}
-      {!isHomePage && !isMenuPage && !isBranchesPage && <Footer />}
+      {/* Footer (Rendered on About page only, keeping Home, Menu, Branches & QR Code short & focused) */}
+      {!isHomePage && !isMenuPage && !isBranchesPage && !isQRCodePage && <Footer />}
 
       {/* Mobile Sticky Bottom Navigation Bar (md:hidden) */}
       <MobileBottomNav />
