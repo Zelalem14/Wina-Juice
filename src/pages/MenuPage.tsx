@@ -42,7 +42,18 @@ export const MenuPage: React.FC<MenuPageProps> = ({
   const [internalSearchQuery, setInternalSearchQuery] = useState('');
   const searchQuery = externalSearchQuery !== undefined ? externalSearchQuery : internalSearchQuery;
   const setSearchQuery = externalSetSearchQuery || setInternalSearchQuery;
-  const [headerHeight, setHeaderHeight] = useState(84);
+  // Dynamic header height measurement for seamless, flicker-free sticky category bar
+  const [headerHeight, setHeaderHeight] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      const header = document.querySelector('header');
+      if (header) {
+        const h = Math.round(header.getBoundingClientRect().height);
+        if (h > 0) return h;
+      }
+      return window.innerWidth >= 768 ? 108 : 76;
+    }
+    return 76;
+  });
   const categoryScrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -70,15 +81,32 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     const updateHeaderHeight = () => {
       const header = document.querySelector('header');
       if (header) {
-        setHeaderHeight(header.offsetHeight);
+        const h = Math.round(header.getBoundingClientRect().height);
+        if (h > 0) {
+          setHeaderHeight(h);
+        }
       }
     };
+
     updateHeaderHeight();
-    const timer = setTimeout(updateHeaderHeight, 200);
-    window.addEventListener('resize', updateHeaderHeight);
+
+    // Use ResizeObserver for instant, flicker-free header height tracking
+    let ro: ResizeObserver | null = null;
+    const header = document.querySelector('header');
+    if (header && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        updateHeaderHeight();
+      });
+      ro.observe(header);
+    }
+
+    window.addEventListener('resize', updateHeaderHeight, { passive: true });
+    window.addEventListener('scroll', updateHeaderHeight, { passive: true });
+
     return () => {
-      clearTimeout(timer);
+      if (ro) ro.disconnect();
       window.removeEventListener('resize', updateHeaderHeight);
+      window.removeEventListener('scroll', updateHeaderHeight);
     };
   }, []);
 
@@ -196,7 +224,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
   }, [isSearching, selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-[#fbfbf9] text-stone-800 pb-20 overflow-x-hidden">
+    <div className="min-h-screen bg-[#fbfbf9] text-stone-800 pb-20">
       {/* 1. TOP HEADER BANNER */}
       <section className="bg-gradient-to-b from-emerald-950 via-emerald-900 to-emerald-950 text-white py-8 sm:py-12 px-3 sm:px-4 relative overflow-hidden">
         <div className="absolute top-0 right-0 -mr-20 -mt-20 w-72 sm:w-80 h-72 sm:h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
@@ -361,7 +389,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
       </div>
 
       {/* 3. MENU CONTENT SECTIONS */}
-      <div id="menu-content-top" className="max-w-7xl xl:max-w-[1360px] 2xl:max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-6 sm:pt-10 scroll-mt-44">
+      <div id="menu-content-top" className="max-w-7xl xl:max-w-[1360px] 2xl:max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-6 sm:pt-10 scroll-mt-44 sm:scroll-mt-48 lg:scroll-mt-52">
         {/* Search Results Summary Banner */}
         {isSearching && (
           <div className="mb-8 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
@@ -423,7 +451,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
               }
 
               return (
-                <section key={cat.id} id={cat.id} className="scroll-mt-36">
+                <section key={cat.id} id={cat.id} className="scroll-mt-44 sm:scroll-mt-48 lg:scroll-mt-52">
                   {/* Category Header */}
                   <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-4 border-b border-stone-200">
                     <div>
@@ -546,7 +574,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
             }
 
             return (
-              <section key={cat.id} id={cat.id} className="scroll-mt-36">
+              <section key={cat.id} id={cat.id} className="scroll-mt-44 sm:scroll-mt-48 lg:scroll-mt-52">
                 {/* Category Header Banner */}
                 <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-4 border-b border-stone-200">
                   <div>
