@@ -506,24 +506,26 @@ export const menuItems: MenuItem[] = [
   },
   {
     id: 'td12',
-    nameAm: 'አሳ አብስላስ',
+    nameAm: 'አሳ ለብለብ',
     nameEn: 'Fried Fish',
     price: 640,
     categoryId: 'traditional-dishes',
     descriptionAm: 'በጥሩ ሁኔታ የተጠበሰ ሙሉ አሳ',
     descriptionEn: 'Crispy whole fried fish with lemon and spices',
     dietary: ['fish'],
-    featured: true
+    featured: true,
+    aliases: ['አሳ ለብለብ', 'ለብለብ', 'አብስላስ', 'fish', 'fried fish']
   },
   {
     id: 'td13',
-    nameAm: 'አሳ ጉላሽ/ቅቅልት',
+    nameAm: 'አሳ ጉላሽ / ኮተሌት',
     nameEn: 'Fish Goulash',
     price: 690,
     categoryId: 'traditional-dishes',
     descriptionAm: 'በቀይ ወጥ የተሰራ የአሳ ጉላሽ ከነቅቅልቱ',
     descriptionEn: 'Spicy seasoned fish stew / simmered fish goulash',
-    dietary: ['fish']
+    dietary: ['fish'],
+    aliases: ['አሳ ጉላሽ', 'ኮተሌት', 'ጉላሽ', 'fish goulash', 'cutlet', 'cotelet']
   },
 
   // --- SMOOTHIES & SPECIAL JUICE (Side 2) ---
