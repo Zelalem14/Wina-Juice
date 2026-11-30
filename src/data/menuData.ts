@@ -128,12 +128,13 @@ export const menuItems: MenuItem[] = [
   {
     id: 'b2',
     nameAm: 'ስጋ እና ቺዝ በርገር',
-    nameEn: 'Beef & Chees Burger',
+    nameEn: 'Beef & Cheese Burger',
     price: 560,
     categoryId: 'burgers',
     descriptionAm: 'ሰላጣ ፣ ቲማቲም ፣ ሽንኩርት ፣ ስጋ ፣ ቺዝ ፣ ማዮኔዝ',
     descriptionEn: 'Lettuce, tomato, onion, beef patty, melted cheese, mayonnaise',
-    dietary: ['beef']
+    dietary: ['beef'],
+    aliases: ['chees', 'cheese', 'burger', 'ቺዝ', 'በርገር']
   },
   {
     id: 'b3',
@@ -200,13 +201,14 @@ export const menuItems: MenuItem[] = [
   },
   {
     id: 'b9',
-    nameAm: 'ቺፕስ',
-    nameEn: 'French Frice',
+    nameAm: 'ቺፕስ (የተጠበሰ ድንች)',
+    nameEn: 'French Fries',
     price: 350,
     categoryId: 'burgers',
     descriptionAm: 'ጥርት ያለ ትኩስ የተጠበሰ ድንች',
     descriptionEn: 'Crispy golden freshly fried potatoes',
-    dietary: ['vegetarian', 'fasting']
+    dietary: ['vegetarian', 'fasting'],
+    aliases: ['chips', 'frice', 'fries', 'french fries', 'ቺፕስ']
   },
 
   // --- FRIED CHICKEN (Side 1) ---
@@ -307,22 +309,24 @@ export const menuItems: MenuItem[] = [
   {
     id: 'pz4',
     nameAm: 'ማርጋሪታ ፒዛ',
-    nameEn: 'Margaritta Pizza',
+    nameEn: 'Margherita Pizza',
     price: 680,
     categoryId: 'pizza',
     descriptionAm: 'ቺዝ ፣ የወይራ ዘይት',
     descriptionEn: 'Classic mozzarella cheese, tomato base, and fragrant olive oil',
-    dietary: ['vegetarian']
+    dietary: ['vegetarian'],
+    aliases: ['margarita', 'margaritta', 'margherita', 'pizza', 'ፒዛ']
   },
   {
     id: 'pz5',
     nameAm: 'የአትክልት ፒዛ',
-    nameEn: 'Vegeterian Pizza',
+    nameEn: 'Vegetarian Pizza',
     price: 490,
     categoryId: 'pizza',
     descriptionAm: 'አትክልት ፣ መከላከያ ፣ አሊቭ ፣ የወይራ ዘይት',
     descriptionEn: 'Assorted seasonal vegetables, olives, olive oil',
-    dietary: ['vegetarian', 'fasting']
+    dietary: ['vegetarian', 'fasting'],
+    aliases: ['vegetarian', 'vegeterian', 'pizza', 'አትክልት', 'ፒዛ']
   },
   {
     id: 'pz6',
@@ -563,7 +567,19 @@ export const menuItems: MenuItem[] = [
     categoryId: 'smoothies-special',
     descriptionAm: 'አቮካዶ ፣ ፓፓያ ፣ ማንጎ ፣ ሙዝ ፣ የዊና ጣዕም',
     descriptionEn: 'Creamy tropical blend: avocado, papaya, mango, banana',
-    dietary: ['juice']
+    dietary: ['juice'],
+    aliases: ['smoothie', 'smoothies', 'ስሙዚ']
+  },
+  {
+    id: 'sm-mango',
+    nameAm: 'ማንጎ ስሙዚ',
+    nameEn: 'Mango Smoothie',
+    price: 280,
+    categoryId: 'smoothies-special',
+    descriptionAm: 'ትኩስ ማንጎ ፣ ሙዝ ፣ በረዶ የተፈጨ ስሙዚ',
+    descriptionEn: 'Creamy tropical mango smoothie blended with banana and ice',
+    dietary: ['juice', 'vegetarian'],
+    aliases: ['mango', 'ማንጎ', 'smoothie', 'smoothies', 'ስሙዚ']
   },
   {
     id: 'sm5',
@@ -638,14 +654,71 @@ export const menuItems: MenuItem[] = [
 
   // --- SEASONAL JUICE (Side 2) ---
   {
-    id: 'sj1',
-    nameAm: 'አቮካዶ ፣ ፓፓያ ፣ ማንጎ ፣ አናናስ ፣ ዘይቱን',
-    nameEn: 'Seasonal Single / Mixed Glass',
+    id: 'sj1-mango',
+    nameAm: 'ማንጎ ጁስ',
+    nameEn: 'Mango Juice',
     price: 220,
     categoryId: 'seasonal-juice',
-    descriptionAm: 'ትኩስ አቮካዶ ፣ ፓፓያ ፣ ማንጎ ፣ አናናስ ወይም ዘይቱን (ጓቫ)',
-    descriptionEn: 'Single or custom blend of fresh avocado, papaya, mango, pineapple, or guava',
-    dietary: ['juice', 'fasting', 'vegetarian']
+    descriptionAm: 'ትኩስ የተጨመቀ የለመለመ ማንጎ ጁስ',
+    descriptionEn: '100% freshly pressed tropical sweet mango juice',
+    dietary: ['juice', 'fasting', 'vegetarian'],
+    featured: true,
+    aliases: ['mango', 'ማንጎ', 'juice', 'ጁስ']
+  },
+  {
+    id: 'sj1-avocado',
+    nameAm: 'አቮካዶ ጁስ',
+    nameEn: 'Avocado Juice',
+    price: 220,
+    categoryId: 'seasonal-juice',
+    descriptionAm: 'የለመለመ ትኩስ አቮካዶ ጁስ',
+    descriptionEn: 'Rich, velvety fresh pressed avocado juice',
+    dietary: ['juice', 'fasting', 'vegetarian'],
+    aliases: ['avocado', 'አቮካዶ', 'juice', 'ጁስ']
+  },
+  {
+    id: 'sj1-papaya',
+    nameAm: 'ፓፓያ ጁስ',
+    nameEn: 'Papaya Juice',
+    price: 220,
+    categoryId: 'seasonal-juice',
+    descriptionAm: 'ጣፋጭ የተጨመቀ የፓፓያ ጁስ',
+    descriptionEn: 'Naturally sweet fresh papaya juice',
+    dietary: ['juice', 'fasting', 'vegetarian'],
+    aliases: ['papaya', 'ፓፓያ', 'juice', 'ጁስ']
+  },
+  {
+    id: 'sj1-pineapple',
+    nameAm: 'አናናስ ጁስ',
+    nameEn: 'Pineapple Juice',
+    price: 220,
+    categoryId: 'seasonal-juice',
+    descriptionAm: 'ትኩስ ማዕድን የበዛበት የአናናስ ጁስ',
+    descriptionEn: 'Zesty, crisp and refreshing pure pineapple juice',
+    dietary: ['juice', 'fasting', 'vegetarian'],
+    aliases: ['pineapple', 'አናናስ', 'juice', 'ጁስ']
+  },
+  {
+    id: 'sj1-guava',
+    nameAm: 'ዘይቱን ጁስ (ጓቫ)',
+    nameEn: 'Guava Juice (Zeityun)',
+    price: 220,
+    categoryId: 'seasonal-juice',
+    descriptionAm: 'ትኩስ የዘይቱን / ጓቫ ጭማቂ',
+    descriptionEn: 'Fragrant and vitamin-rich fresh guava juice',
+    dietary: ['juice', 'fasting', 'vegetarian'],
+    aliases: ['guava', 'zeityun', 'ዘይቱን', 'ጓቫ', 'juice', 'ጁስ']
+  },
+  {
+    id: 'sj1-mixed',
+    nameAm: 'የተደባለቀ / እስፕሪስ ጁስ',
+    nameEn: 'Mixed Seasonal Juice (Spris)',
+    price: 220,
+    categoryId: 'seasonal-juice',
+    descriptionAm: 'አቮካዶ ፣ ፓፓያ ፣ ማንጎ ፣ አናናስ የተደባለቀ እስፕሪስ',
+    descriptionEn: 'Layered fresh fruit spris: avocado, papaya, mango, and pineapple',
+    dietary: ['juice', 'fasting', 'vegetarian'],
+    aliases: ['mixed', 'spris', 'spruce', 'እስፕሪስ', 'ስፕሪስ', 'juice', 'ጁስ']
   },
   {
     id: 'sj2',
@@ -655,17 +728,19 @@ export const menuItems: MenuItem[] = [
     categoryId: 'seasonal-juice',
     descriptionAm: 'በትልቅ ጃምቦ ብርጭቆ የሚቀርብ ትኩስ ጁስ',
     descriptionEn: 'Oversized jumbo cup of your favorite seasonal fresh juice',
-    dietary: ['juice']
+    dietary: ['juice'],
+    aliases: ['jambo', 'juice', 'ጃምቦ', 'ጁስ']
   },
   {
     id: 'sj3',
-    nameAm: 'ብርቱካን',
-    nameEn: 'Orange',
+    nameAm: 'ብርቱካን ጁስ',
+    nameEn: 'Orange Juice',
     price: 300,
     categoryId: 'seasonal-juice',
     descriptionAm: '100% ንፁህ የተጨመቀ የብርቱካን ጁስ',
     descriptionEn: 'Pure 100% freshly pressed sweet orange juice',
-    dietary: ['juice', 'fasting', 'vegetarian']
+    dietary: ['juice', 'fasting', 'vegetarian'],
+    aliases: ['orange', 'ብርቱካን', 'juice', 'ጁስ']
   },
   {
     id: 'sj4',
@@ -675,7 +750,8 @@ export const menuItems: MenuItem[] = [
     categoryId: 'seasonal-juice',
     descriptionAm: 'ሚያድስ ትኩስ የሎሚ ጭማቂ',
     descriptionEn: 'Crisp, invigorating freshly squeezed lemonade',
-    dietary: ['juice', 'fasting', 'vegetarian']
+    dietary: ['juice', 'fasting', 'vegetarian'],
+    aliases: ['lemon', 'ሎሚ', 'lemonade', 'juice', 'ጁስ']
   },
   {
     id: 'sj5',
@@ -685,7 +761,8 @@ export const menuItems: MenuItem[] = [
     categoryId: 'seasonal-juice',
     descriptionAm: 'ብርቱካን ከሌሎች ወቅታዊ ፍራፍሬዎች ጋር ተቀላቅሎ',
     descriptionEn: 'Fresh pressed orange blended with other seasonal fruits',
-    dietary: ['juice', 'fasting', 'vegetarian']
+    dietary: ['juice', 'fasting', 'vegetarian'],
+    aliases: ['orange', 'mixed', 'ብርቱካን', 'juice', 'ጁስ']
   },
   {
     id: 'sj6',
@@ -695,7 +772,8 @@ export const menuItems: MenuItem[] = [
     categoryId: 'seasonal-juice',
     descriptionAm: 'ሙዝ ፣ ወተት ፣ አስትሮበሪ',
     descriptionEn: 'Fresh ripe bananas whipped with cold whole milk and strawberry hint',
-    dietary: ['juice', 'vegetarian']
+    dietary: ['juice', 'vegetarian'],
+    aliases: ['banana', 'shake', 'milkshake', 'ሙዝ', 'ወተት']
   },
   {
     id: 'sj7',
@@ -705,7 +783,8 @@ export const menuItems: MenuItem[] = [
     categoryId: 'seasonal-juice',
     descriptionAm: 'ንፁህ ቀይ ትኩስ የአስትሮበሪ ጁስ',
     descriptionEn: '100% natural ripe fresh strawberry blend',
-    dietary: ['juice', 'fasting', 'vegetarian']
+    dietary: ['juice', 'fasting', 'vegetarian'],
+    aliases: ['strawberry', 'አስትሮበሪ', 'ስትሮበሪ', 'juice', 'ጁስ']
   },
   {
     id: 'sj8',
@@ -715,17 +794,19 @@ export const menuItems: MenuItem[] = [
     categoryId: 'seasonal-juice',
     descriptionAm: 'አስትሮበሪ ከወተት ጋር ተቀላቅሎ',
     descriptionEn: 'Luscious fresh strawberries blended with creamy cold milk',
-    dietary: ['juice', 'vegetarian']
+    dietary: ['juice', 'vegetarian'],
+    aliases: ['strawberry', 'shake', 'milkshake', 'አስትሮበሪ', 'ስትሮበሪ', 'ወተት']
   },
   {
     id: 'sj9',
-    nameAm: 'ሀብሀብ',
-    nameEn: 'Watermellon',
+    nameAm: 'ሀብሀብ ጁስ',
+    nameEn: 'Watermelon Juice',
     price: 250,
     categoryId: 'seasonal-juice',
     descriptionAm: 'ትኩስ ቀይ የተጨመቀ የሀብሀብ ጭማቂ',
     descriptionEn: 'Hydrating, naturally sweet pure watermelon juice',
-    dietary: ['juice', 'fasting', 'vegetarian']
+    dietary: ['juice', 'fasting', 'vegetarian'],
+    aliases: ['watermelon', 'watermellon', 'ሀብሀብ', 'juice', 'ጁስ']
   },
   {
     id: 'sj10',

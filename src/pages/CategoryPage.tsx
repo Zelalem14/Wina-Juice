@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { categories, menuItems, extraItems, takeAwayItems } from '../data/menuData';
 import { MenuItemCard } from '../components/MenuItemCard';
+import { itemMatchesSearch } from '../utils/searchUtils';
 import {
   ArrowLeft,
   Search,
@@ -38,12 +39,7 @@ export const CategoryPage: React.FC = () => {
       if (item.categoryId !== categoryId) return false;
 
       if (inCategorySearch.trim()) {
-        const query = inCategorySearch.toLowerCase().trim();
-        const matchEn = item.nameEn.toLowerCase().includes(query);
-        const matchAm = item.nameAm.includes(query);
-        const matchDescEn = item.descriptionEn?.toLowerCase().includes(query) || false;
-        const matchDescAm = item.descriptionAm?.includes(query) || false;
-        return matchEn || matchAm || matchDescEn || matchDescAm;
+        return itemMatchesSearch(item, inCategorySearch);
       }
 
       return true;

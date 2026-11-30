@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { categories, menuItems, extraItems, takeAwayItems } from '../data/menuData';
 import { MenuItemCard } from '../components/MenuItemCard';
+import { itemMatchesSearch } from '../utils/searchUtils';
 import {
   Utensils,
   Search,
@@ -80,6 +81,12 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     }
   };
 
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    setSelectedCategory(null);
+    setSearchParams({});
+  };
+
   const getCategoryIcon = (iconName: string) => {
     switch (iconName) {
       case 'GlassWater': return <GlassWater className="w-4 h-4" />;
@@ -97,26 +104,39 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     }
   };
 
-  // Filter items based on search query
-  const filteredMenuItems = useMemo(() => {
-    if (!searchQuery.trim()) return menuItems;
-    const query = searchQuery.toLowerCase().trim();
-    return menuItems.filter((item) => {
-      const matchEn = item.nameEn.toLowerCase().includes(query);
-      const matchAm = item.nameAm.includes(query);
-      const matchDescEn = item.descriptionEn?.toLowerCase().includes(query) || false;
-      const matchDescAm = item.descriptionAm?.includes(query) || false;
-      return matchEn || matchAm || matchDescEn || matchDescAm;
-    });
-  }, [searchQuery]);
+  const isSearching = Boolean(searchQuery.trim());
 
-  // Categories to display
+  // Filter items based on accurate search matching (name & alias, case-insensitive, bilingual)
+  const filteredMenuItems = useMemo(() => {
+    if (!isSearching) return menuItems;
+    return menuItems.filter((item) => itemMatchesSearch(item, searchQuery));
+  }, [searchQuery, isSearching]);
+
+  const filteredExtraItems = useMemo(() => {
+    if (!isSearching) return extraItems;
+    return extraItems.filter((item) => itemMatchesSearch(item, searchQuery));
+  }, [searchQuery, isSearching]);
+
+  const filteredTakeAwayItems = useMemo(() => {
+    if (!isSearching) return takeAwayItems;
+    return takeAwayItems.filter((item) => itemMatchesSearch(item, searchQuery));
+  }, [searchQuery, isSearching]);
+
+  const totalMatchCount = useMemo(() => {
+    return filteredMenuItems.length + filteredExtraItems.length + filteredTakeAwayItems.length;
+  }, [filteredMenuItems, filteredExtraItems, filteredTakeAwayItems]);
+
+  // Categories to display:
+  // When searching, always search across ALL categories regardless of prior selection (Requirement 7)
   const activeCategories = useMemo(() => {
+    if (isSearching) {
+      return categories;
+    }
     if (selectedCategory) {
       return categories.filter((c) => c.id === selectedCategory);
     }
     return categories;
-  }, [selectedCategory]);
+  }, [isSearching, selectedCategory]);
 
   return (
     <div className="min-h-screen bg-[#fbfbf9] text-stone-800 pb-20">
@@ -149,8 +169,8 @@ export const MenuPage: React.FC<MenuPageProps> = ({
             />
             {searchQuery && (
               <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-4 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 rounded-full"
+                onClick={handleClearSearch}
+                className="absolute right-4 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 rounded-full cursor-pointer"
                 aria-label="Clear search"
               >
                 <X className="w-4 h-4" />
@@ -171,44 +191,74 @@ export const MenuPage: React.FC<MenuPageProps> = ({
             {/* All Categories Button */}
             <button
               onClick={(e) => {
-                handleSelectCategory(null);
+                if (isSearching) {
+                  const contentEl = document.getElementById('menu-content-top');
+                  if (contentEl) contentEl.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                  handleSelectCategory(null);
+                }
                 (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
               }}
               className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold shrink-0 transition-all cursor-pointer ${
-                selectedCategory === null
+                (!isSearching && selectedCategory === null) || (isSearching)
                   ? 'bg-emerald-700 text-white shadow-md'
                   : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
               }`}
             >
               <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>All ({menuItems.length + extraItems.length + takeAwayItems.length})</span>
+              <span>All ({isSearching ? totalMatchCount : menuItems.length + extraItems.length + takeAwayItems.length})</span>
             </button>
 
             {/* Category Buttons */}
             {categories.map((cat) => {
-              const isActive = selectedCategory === cat.id;
-              let count = menuItems.filter((i) => i.categoryId === cat.id).length;
-              if (cat.id === 'extra-takeaway') {
-                count = extraItems.length + takeAwayItems.length;
+              const isActive = !isSearching && selectedCategory === cat.id;
+              let count = 0;
+              if (isSearching) {
+                if (cat.id === 'extra-takeaway') {
+                  count = filteredExtraItems.length + filteredTakeAwayItems.length;
+                } else {
+                  count = filteredMenuItems.filter((i) => i.categoryId === cat.id).length;
+                }
+              } else {
+                if (cat.id === 'extra-takeaway') {
+                  count = extraItems.length + takeAwayItems.length;
+                } else {
+                  count = menuItems.filter((i) => i.categoryId === cat.id).length;
+                }
               }
+
+              const hasMatches = !isSearching || count > 0;
 
               return (
                 <button
                   key={cat.id}
                   onClick={(e) => {
-                    handleSelectCategory(cat.id);
+                    if (isSearching) {
+                      const el = document.getElementById(cat.id);
+                      if (el) {
+                        el.scrollIntoView({ behavior: 'smooth' });
+                      }
+                    } else {
+                      handleSelectCategory(cat.id);
+                    }
                     (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                   }}
                   className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold shrink-0 transition-all cursor-pointer ${
                     isActive
                       ? 'bg-emerald-700 text-white shadow-md'
-                      : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
+                      : hasMatches
+                      ? 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
+                      : 'bg-stone-100/70 text-stone-400 border border-stone-200/50 opacity-60'
                   }`}
                 >
                   {getCategoryIcon(cat.iconName)}
                   <span>{cat.nameEn}</span>
                   <span className={`text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full ${
-                    isActive ? 'bg-emerald-800 text-emerald-100' : 'bg-stone-100 text-stone-500'
+                    isActive
+                      ? 'bg-emerald-800 text-emerald-100'
+                      : isSearching && count > 0
+                      ? 'bg-emerald-100 text-emerald-800 font-extrabold'
+                      : 'bg-stone-100 text-stone-500'
                   }`}>
                     {count}
                   </span>
@@ -221,8 +271,43 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
       {/* 3. MENU CONTENT SECTIONS */}
       <div id="menu-content-top" className="max-w-7xl mx-auto px-4 pt-6 sm:pt-10 scroll-mt-44">
-        {/* Back Link if single category selected */}
-        {selectedCategory && (
+        {/* Search Results Summary Banner */}
+        {isSearching && (
+          <div className="mb-8 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-emerald-600 text-white">
+                <Search className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs sm:text-sm text-stone-900 font-bold">
+                  {totalMatchCount > 0 ? (
+                    <>
+                      Found <span className="text-emerald-700 font-extrabold">{totalMatchCount}</span> item{totalMatchCount === 1 ? '' : 's'} matching &ldquo;<span className="text-emerald-800">{searchQuery}</span>&rdquo;
+                    </>
+                  ) : (
+                    <>
+                      No items matching &ldquo;<span className="text-red-600">{searchQuery}</span>&rdquo;
+                    </>
+                  )}
+                </div>
+                <div className="text-[11px] text-stone-500">
+                  Searching across all food & drink categories (በሁሉም ምድቦች ውስጥ)
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={handleClearSearch}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 text-stone-700 hover:text-emerald-900 text-xs font-bold border border-emerald-300 transition-colors cursor-pointer shadow-2xs"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Clear Search (ሙሉ ሜኑ አሳይ)</span>
+            </button>
+          </div>
+        )}
+
+        {/* Back Link if single category selected and not searching */}
+        {!isSearching && selectedCategory && (
           <div className="mb-6 flex items-center justify-between">
             <button
               onClick={() => handleSelectCategory(null)}
@@ -241,7 +326,11 @@ export const MenuPage: React.FC<MenuPageProps> = ({
         <div className="space-y-16">
           {activeCategories.map((cat) => {
             if (cat.id === 'extra-takeaway') {
-              // Special Extra & Takeaway Display
+              // If searching and neither extraItems nor takeAwayItems match, hide this category entirely
+              if (isSearching && filteredExtraItems.length === 0 && filteredTakeAwayItems.length === 0) {
+                return null;
+              }
+
               return (
                 <section key={cat.id} id={cat.id} className="scroll-mt-36">
                   {/* Category Header */}
@@ -270,73 +359,38 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
                   {/* Extra & Takeaway 2-column layout */}
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Extra Add-ons (2 cols) */}
-                    <div className="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-stone-200 shadow-sm">
-                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-100">
-                        <div className="flex items-center gap-2.5">
-                          <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
-                            <PlusCircle className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h3 className="text-lg font-bold text-stone-900">
-                              ተጨማሪ (Extra Items)
-                            </h3>
-                            <p className="text-xs text-stone-500">Add-ons & toppings</p>
-                          </div>
-                        </div>
-                        <span className="text-xs font-bold text-stone-500 bg-stone-100 px-2.5 py-1 rounded-full">
-                          {extraItems.length} items
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {extraItems.map((item) => (
-                          <div
-                            key={item.id}
-                            className="flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 hover:border-emerald-300 transition-all"
-                          >
+                    {/* Extra Add-ons */}
+                    {filteredExtraItems.length > 0 && (
+                      <div className={`${filteredTakeAwayItems.length > 0 ? 'lg:col-span-2' : 'lg:col-span-3'} bg-white rounded-3xl p-6 sm:p-7 border border-stone-200 shadow-sm`}>
+                        <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-100">
+                          <div className="flex items-center gap-2.5">
+                            <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
+                              <PlusCircle className="w-5 h-5" />
+                            </div>
                             <div>
-                              <div className="font-bold text-sm text-stone-900">{item.nameAm}</div>
-                              <div className="text-xs text-stone-500">{item.nameEn}</div>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <span className="font-mono font-extrabold text-emerald-800 text-sm">
-                                {item.price}
-                              </span>
-                              <span className="text-[10px] font-bold text-stone-400">ETB</span>
+                              <h3 className="text-lg font-bold text-stone-900">
+                                ተጨማሪ (Extra Items)
+                              </h3>
+                              <p className="text-xs text-stone-500">Add-ons & toppings</p>
                             </div>
                           </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Takeaway Packaging (1 col) */}
-                    <div className="bg-white rounded-3xl p-6 sm:p-7 border border-stone-200 shadow-sm flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-stone-100">
-                          <div className="p-2 rounded-xl bg-red-100 text-red-800">
-                            <PackageCheck className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h3 className="text-lg font-bold text-stone-900">
-                              ማሸጊያ (Take Away)
-                            </h3>
-                            <p className="text-xs text-stone-500">Hygienic packaging</p>
-                          </div>
+                          <span className="text-xs font-bold text-stone-500 bg-stone-100 px-2.5 py-1 rounded-full">
+                            {filteredExtraItems.length} items
+                          </span>
                         </div>
 
-                        <div className="space-y-3">
-                          {takeAwayItems.map((item) => (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {filteredExtraItems.map((item) => (
                             <div
                               key={item.id}
-                              className="flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 hover:border-red-300 transition-all"
+                              className="flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 hover:border-emerald-300 transition-all"
                             >
                               <div>
                                 <div className="font-bold text-sm text-stone-900">{item.nameAm}</div>
                                 <div className="text-xs text-stone-500">{item.nameEn}</div>
                               </div>
                               <div className="flex items-center gap-1">
-                                <span className="font-mono font-extrabold text-red-800 text-sm">
+                                <span className="font-mono font-extrabold text-emerald-800 text-sm">
                                   {item.price}
                                 </span>
                                 <span className="text-[10px] font-bold text-stone-400">ETB</span>
@@ -345,11 +399,50 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                           ))}
                         </div>
                       </div>
+                    )}
 
-                      <div className="mt-6 p-3 rounded-2xl bg-stone-50 border border-stone-200 text-[11px] text-stone-600">
-                        💡 Container prices apply per take-out order according to container type.
+                    {/* Takeaway Packaging */}
+                    {filteredTakeAwayItems.length > 0 && (
+                      <div className={`${filteredExtraItems.length > 0 ? '' : 'lg:col-span-3'} bg-white rounded-3xl p-6 sm:p-7 border border-stone-200 shadow-sm flex flex-col justify-between`}>
+                        <div>
+                          <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-stone-100">
+                            <div className="p-2 rounded-xl bg-red-100 text-red-800">
+                              <PackageCheck className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <h3 className="text-lg font-bold text-stone-900">
+                                ማሸጊያ (Take Away)
+                              </h3>
+                              <p className="text-xs text-stone-500">Hygienic packaging</p>
+                            </div>
+                          </div>
+
+                          <div className="space-y-3">
+                            {filteredTakeAwayItems.map((item) => (
+                              <div
+                                key={item.id}
+                                className="flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 hover:border-red-300 transition-all"
+                              >
+                                <div>
+                                  <div className="font-bold text-sm text-stone-900">{item.nameAm}</div>
+                                  <div className="text-xs text-stone-500">{item.nameEn}</div>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <span className="font-mono font-extrabold text-red-800 text-sm">
+                                    {item.price}
+                                  </span>
+                                  <span className="text-[10px] font-bold text-stone-400">ETB</span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="mt-6 p-3 rounded-2xl bg-stone-50 border border-stone-200 text-[11px] text-stone-600">
+                          💡 Container prices apply per take-out order according to container type.
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 </section>
               );
@@ -357,7 +450,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
             // Normal Category Section
             const items = filteredMenuItems.filter((i) => i.categoryId === cat.id);
-            if (items.length === 0 && searchQuery) {
+            if (items.length === 0 && isSearching) {
               return null; // Skip empty category during search
             }
 
@@ -408,18 +501,18 @@ export const MenuPage: React.FC<MenuPageProps> = ({
         </div>
 
         {/* Empty Search Result Fallback */}
-        {filteredMenuItems.length === 0 && (
-          <div className="text-center py-20 bg-white rounded-3xl border border-stone-200 p-8 max-w-md mx-auto my-8">
+        {isSearching && totalMatchCount === 0 && (
+          <div className="text-center py-16 sm:py-20 bg-white rounded-3xl border border-stone-200 p-8 max-w-md mx-auto my-8 shadow-xs">
             <Utensils className="w-12 h-12 text-stone-300 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-stone-800">No menu items match your search</h3>
-            <p className="text-xs text-stone-500 mt-1 mb-4">
-              Try searching with different keywords like &quot;Burger&quot;, &quot;Juice&quot;, &quot;Firfir&quot;, or &quot;Pizza&quot;.
+            <h3 className="text-lg font-bold text-stone-800">No menu items match &ldquo;{searchQuery}&rdquo;</h3>
+            <p className="text-xs text-stone-500 mt-1 mb-5 leading-relaxed">
+              Try searching with food names like &ldquo;Mango&rdquo;, &ldquo;Burger&rdquo;, &ldquo;Pizza&rdquo;, &ldquo;Firfir&rdquo;, or in Amharic &ldquo;ማንጎ&rdquo;, &ldquo;በርገር&rdquo;, &ldquo;ፍርፍር&rdquo;.
             </p>
             <button
-              onClick={() => setSearchQuery('')}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition-colors"
+              onClick={handleClearSearch}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shadow-sm cursor-pointer"
             >
-              Clear Search
+              Clear Search (ሙሉ ሜኑ አሳይ)
             </button>
           </div>
         )}

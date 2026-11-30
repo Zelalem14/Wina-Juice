@@ -10,6 +10,7 @@ export interface MenuItem {
   ingredientsAm?: string[];
   dietary?: ('fasting' | 'vegetarian' | 'chicken' | 'beef' | 'fish' | 'juice' | 'kids')[];
   featured?: boolean;
+  aliases?: string[];
 }
 
 export interface MenuCategory {
@@ -37,6 +38,7 @@ export interface TakeAwayItem {
   nameAm: string;
   nameEn: string;
   price: number;
+  aliases?: string[];
 }
 
 export interface ExtraItem {
@@ -44,4 +46,5 @@ export interface ExtraItem {
   nameAm: string;
   nameEn: string;
   price: number;
+  aliases?: string[];
 }
