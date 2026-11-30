@@ -142,7 +142,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Wina Burger',
     price: 620,
     categoryId: 'burgers',
-    descriptionAm: 'ሰላጣ ፣ ቲማቲም ፣ ሽንኩርት ፣ ስጋ ፣ ቺዝ ፣ እንቁላል ፣ የተጠበሰ ድንች',
+    descriptionAm: 'ሰላጣ፣ ቲማቲም፣ ሽንኩርት፣ ስጋ፣ ቺዝ፣ እንቁላል፣ የጥጃ ስጋ',
     descriptionEn: 'Lettuce, tomato, onion, beef patty, cheese, fried egg, french fries',
     dietary: ['beef'],
     featured: true
@@ -194,7 +194,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Wina Double Special Burger',
     price: 950,
     categoryId: 'burgers',
-    descriptionAm: 'ሰላጣ ፣ ቲማቲም ፣ ቃሪያ ፣ ሽንኩርት ፣ ደብል ስጋ ፣ እንቁላል ፣ ደብል የተጠበሰ ድንች ፣ ደብል ቺዝ ፣ ማዮኔዝ',
+    descriptionAm: 'ሰላጣ፣ ቲማቲም፣ ቃሪያ፣ ሽንኩርት፣ ደብል ስጋ፣ እንቁላል፣ ደብል የጥጃ ስጋ፣ ደብል ቺዝ፣ ማዮኔዝ',
     descriptionEn: 'Lettuce, tomato, pepper, onion, double beef patties, egg, double fries, double cheese, mayonnaise',
     dietary: ['beef'],
     featured: true
@@ -281,7 +281,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Beef Lover Pizza',
     price: 1080,
     categoryId: 'pizza',
-    descriptionAm: 'ቺዝ ፣ ስጋ ፣ መከላከያ ፣ አሊቭ ፣ የወይራ ዘይት',
+    descriptionAm: 'ቺዝ፣ ስጋ፣ ማሽሩም፣ ኦሊቭ፣ ፒዛ ሶስ',
     descriptionEn: 'Mozzarella cheese, minced beef, olives, olive oil',
     dietary: ['beef'],
     featured: true
@@ -292,7 +292,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Chicken lover Pizza',
     price: 1020,
     categoryId: 'pizza',
-    descriptionAm: 'ዶሮ ፣ ቺዝ ፣ መከላከያ ፣ አሊቭ ፣ የወይራ ዘይት',
+    descriptionAm: 'ዶሮ፣ ቺዝ፣ ማሽሩም፣ ኦሊቭ፣ ፒዛ',
     descriptionEn: 'Tender chicken pieces, melted cheese, olives, olive oil',
     dietary: ['chicken']
   },
@@ -302,7 +302,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Tuna Pizza',
     price: 1070,
     categoryId: 'pizza',
-    descriptionAm: 'ቱና ፣ የወይራ ዘይት ፣ ቺዝ (ያለ ቺዝም ይቻላል)',
+    descriptionAm: 'ቱና፣ ፒዛ ሶስ፣ ቺዝ (ያለ ቺዝ)',
     descriptionEn: 'Flaked tuna, mozzarella cheese, olive oil (can be ordered without cheese)',
     dietary: ['fish']
   },
@@ -312,7 +312,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Margherita Pizza',
     price: 680,
     categoryId: 'pizza',
-    descriptionAm: 'ቺዝ ፣ የወይራ ዘይት',
+    descriptionAm: 'ቺዝ፣ ፒዛ',
     descriptionEn: 'Classic mozzarella cheese, tomato base, and fragrant olive oil',
     dietary: ['vegetarian'],
     aliases: ['margarita', 'margaritta', 'margherita', 'pizza', 'ፒዛ']
@@ -323,7 +323,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Vegetarian Pizza',
     price: 490,
     categoryId: 'pizza',
-    descriptionAm: 'አትክልት ፣ መከላከያ ፣ አሊቭ ፣ የወይራ ዘይት',
+    descriptionAm: 'አትክልት፣ ማሽሩም፣ ኦሊቭ፣ ፒዛ ሶስ',
     descriptionEn: 'Assorted seasonal vegetables, olives, olive oil',
     dietary: ['vegetarian', 'fasting'],
     aliases: ['vegetarian', 'vegeterian', 'pizza', 'አትክልት', 'ፒዛ']
@@ -334,7 +334,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Wina Special Pizza',
     price: 1180,
     categoryId: 'pizza',
-    descriptionAm: 'ቺዝ ፣ ስጋ ፣ መከላከያ ፣ አሊቭ ፣ ድንች ፣ እንቁላል ፣ ሳላሚ ፣ የወይራ ዘይት',
+    descriptionAm: 'ቺዝ፣ ስጋ፣ ማሽሩም፣ ኦሊቭ፣ ዶሮ፣ እንቁላል፣ ስዊት ኮርን፣ ፒዛ ሶስ',
     descriptionEn: 'The ultimate loaded pizza: beef, salami, egg, cheese, potatoes, olives, olive oil',
     dietary: ['beef'],
     featured: true
@@ -533,20 +533,21 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Wina Protein Juice',
     price: 320,
     categoryId: 'smoothies-special',
-    descriptionAm: 'ጉርጓሬ ፣ ኦቾሎኒ ፣ ቴምር ፣ አጃ ፣ ወተት ፣ እንቁላል ፣ ቆንጥር ፣ አቮካዶ ፣ በረዶ',
+    descriptionAm: 'ፕሮቲን፣ ወተት፣ ለውዝ፣ ሙዝ፣ አቮካዶ፣ ቅርንፉድ፣ ኦትስ፣ በረዶ',
     descriptionEn: 'Peanuts, dates, oats, milk, egg, honey/nuts, avocado, ice (High-protein boost)',
     dietary: ['juice'],
     featured: true
   },
   {
     id: 'sm2',
-    nameAm: 'ዊና ስፔሻል ስፕሩስ',
+    nameAm: 'ዊና ስፔሻል ስፕሪስ',
     nameEn: 'Wina Special Spruce Juice',
     price: 300,
     categoryId: 'smoothies-special',
-    descriptionAm: 'አቮካዶ ፣ ፓፓያ ፣ ማንጎ ፣ ሰላጣ ፣ እስፒናች ፣ አስትሮበሪ ፣ ማር ፣ ዝንጅብል ፣ ቆንጥር',
+    descriptionAm: 'አቮካዶ፣ ፓፓያ፣ ማንጎ፣ አናናስ፣ ስትሮበሪ፣ ማር፣ ዝንጅብል፣ ቀረፋ',
     descriptionEn: 'Avocado, papaya, mango, greens, spinach, strawberry, honey, ginger',
-    dietary: ['juice']
+    dietary: ['juice'],
+    aliases: ['ስፕሪስ', 'ስፕሩስ', 'spris', 'spruce']
   },
   {
     id: 'sm3',
@@ -554,7 +555,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Wina Special',
     price: 300,
     categoryId: 'smoothies-special',
-    descriptionAm: 'አቮካዶ ፣ ፓፓያ ፣ ማንጎ ፣ አስትሮበሪ ፣ የዊና ጣዕም',
+    descriptionAm: 'አቮካዶ፣ ፓፓያ፣ ወተት፣ ሙዝ፣ የቤቱ ጣዕም',
     descriptionEn: 'Layered house signature juice: fresh avocado, papaya, mango, strawberry',
     dietary: ['juice'],
     featured: true
@@ -565,7 +566,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Wina Smoothies',
     price: 280,
     categoryId: 'smoothies-special',
-    descriptionAm: 'አቮካዶ ፣ ፓፓያ ፣ ማንጎ ፣ ሙዝ ፣ የዊና ጣዕም',
+    descriptionAm: 'አቮካዶ፣ ፓፓያ፣ ወተት፣ ሙዝ፣ የቤቱ ጣዕም',
     descriptionEn: 'Creamy tropical blend: avocado, papaya, mango, banana',
     dietary: ['juice'],
     aliases: ['smoothie', 'smoothies', 'ስሙዚ']
@@ -587,19 +588,20 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Peanut Butter Smoothies',
     price: 280,
     categoryId: 'smoothies-special',
-    descriptionAm: 'ኦቾሎኒ ፣ ሙዝ ፣ ወተት ፣ የለውዝ ቅቤ',
+    descriptionAm: 'አቮካዶ፣ ፓፓያ፣ ወተት፣ ሙዝ፣ ለውዝ',
     descriptionEn: 'Rich creamy peanut butter smoothie with banana and milk',
     dietary: ['juice']
   },
   {
     id: 'sm6',
-    nameAm: 'የፋልስና ሙዝ ስሙዚ',
+    nameAm: 'የተልባና ሙዝ ስሙዚ',
     nameEn: 'Flax Seed & Banana Smoothies',
     price: 280,
     categoryId: 'smoothies-special',
-    descriptionAm: 'አቮካዶ ፣ ሙዝ ፣ ወተት ፣ ፍላክስ ሲድ',
+    descriptionAm: 'አቮካዶ፣ ፓፓያ፣ ወተት፣ ተልባ፣ ለውዝ',
     descriptionEn: 'Nutrient-dense smoothie with healthy ground flax seeds, banana, and avocado',
-    dietary: ['juice']
+    dietary: ['juice'],
+    aliases: ['ተልባ', 'ስሙዚ', 'flax', 'smoothie']
   },
   {
     id: 'sm7',
@@ -824,7 +826,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Flu Juice',
     price: 300,
     categoryId: 'seasonal-juice',
-    descriptionAm: 'ብርቱካን ፣ ሎሚ ፣ ዝንጅብል ፣ ማር ፣ አልኮል እና አስትሮበሪ',
+    descriptionAm: 'ብርቱካን፣ ለውዝ፣ ዝንጅብል፣ ማር፣ አልኮል፣ ስትሮበሪ',
     descriptionEn: 'Natural immunity remedy: orange, lemon, ginger root, honey, herbal hint, and strawberry',
     dietary: ['juice'],
     featured: true
@@ -848,7 +850,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Wina Special Vegetable Fasting',
     price: 580,
     categoryId: 'vegitable',
-    descriptionAm: 'ካሮት ፣ ቲማቲም ፣ ሰላጣ ፣ ኪያር ፣ ቦሎቄ ፣ አተር ክክ ፣ ድንች ፣ የቤቱ ቅመም',
+    descriptionAm: 'ካሮት፣ ቲማቲም፣ ሰላጣ፣ ኪያር፣ ዘቢብ፣ ድንች፣ ዳቦ፣ አቮካዶ፣ ቦለቄ፣ ዊና ቅመም',
     descriptionEn: 'Carrot, tomato, lettuce, cucumber, beans, split peas, potatoes, house dressing (100% vegan/fasting)',
     dietary: ['fasting', 'vegetarian'],
     featured: true
@@ -859,7 +861,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Wina Special Vegetable with Chicken & Egg',
     price: 880,
     categoryId: 'vegitable',
-    descriptionAm: 'ሰላጣ ፣ ቲማቲም ፣ ካሮት ፣ አቮካዶ ፣ ድንች ፣ እንቁላል ፣ ዶሮ ፣ የተጠበሰ ድንች ፣ ማዮኔዝ ፣ የቤቱ ቅመም',
+    descriptionAm: 'ሰላጣ፣ ቲማቲም፣ ካሮት፣ አቮካዶ፣ ድንች፣ እንቁላል፣ ዶሮ፣ ዘቢብ፣ የተጠበሰ ዳቦ፣ ቦለቄ፣ የቤቱ ቅመም',
     descriptionEn: 'Fresh salad base, chicken chunks, boiled egg, avocado, fries, mayonnaise, and house vinaigrette',
     dietary: ['chicken']
   },
@@ -869,7 +871,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Wina Special Vegetable with Tuna',
     price: 860,
     categoryId: 'vegitable',
-    descriptionAm: 'ሰላጣ ፣ ቲማቲም ፣ ካሮት ፣ አቮካዶ ፣ ድንች ፣ ቱና ፣ ማዮኔዝ ፣ የተጠበሰ ድንች ፣ ቃሪያ ፣ ሽንኩርት ፣ አሊቭ',
+    descriptionAm: 'ሰላጣ፣ ቲማቲም፣ ካሮት፣ አቮካዶ፣ ድንች፣ ቱና፣ ማዮኔዝ፣ የተጠበሰ ዳቦ፣ ቃሪያ፣ ሽንኩርት፣ ዘቢብ',
     descriptionEn: 'Tuna flakes, salad greens, avocado, olives, fries, mayonnaise, pepper, and onion',
     dietary: ['fish']
   },
@@ -895,13 +897,14 @@ export const menuItems: MenuItem[] = [
   },
   {
     id: 'vg6',
-    nameAm: 'አትክልት በትንዷ ቱና',
+    nameAm: 'አትክልት በትንሿ ቱና',
     nameEn: 'Vegetable with Small Tuna',
     price: 690,
     categoryId: 'vegitable',
-    descriptionAm: 'ሰላጣ ፣ ቲማቲም ፣ ካሮት ፣ አቮካዶ ፣ ድንች ፣ ቱና ፣ የቤቱ ቅመም',
+    descriptionAm: 'ሰላጣ፣ ቲማቲም፣ ካሮት፣ አቮካዶ፣ ድንች፣ ቱና፣ የቤቱ ቅመም',
     descriptionEn: 'Fresh garden salad topped with tender flaked tuna',
-    dietary: ['fish']
+    dietary: ['fish'],
+    aliases: ['ትንሿ ቱና', 'ትንዷ ቱና', 'ቱና ሰላጣ']
   },
   {
     id: 'vg7',
@@ -929,7 +932,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Special Cooked Vegetable',
     price: 420,
     categoryId: 'vegitable',
-    descriptionAm: 'ድንች ፣ አበባ ጎመን ፣ አቮካዶ ፣ ብሮኮሊ ፣ ካሮት ፣ ጥቅል ጎመን ፣ የቤቱ ቅመም',
+    descriptionAm: 'ድንች፣ አበባ ጎመን፣ አቮካዶ፣ ብሮኮሊ፣ ካሮት፣ ጥቅል ጎመን፣ የቤቱ ቅመም',
     descriptionEn: 'Steamed cauliflower, broccoli, carrots, cabbage, potato, and avocado',
     dietary: ['fasting', 'vegetarian']
   },
@@ -1014,7 +1017,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Spaghetti with Tuna',
     price: 640,
     categoryId: 'spaghetti-rice',
-    descriptionAm: 'በቱና አሳ ድልህ የተሰራ ፓስታ',
+    descriptionAm: 'ፓስታ፣ ቲማቲም፣ ሽንኩርት፣ ቱና፣ ቃሪያ',
     descriptionEn: 'Spaghetti coated in savory garlic-infused tuna sauce',
     dietary: ['fish']
   },
@@ -1024,7 +1027,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Spaghetti with Meat',
     price: 495,
     categoryId: 'spaghetti-rice',
-    descriptionAm: 'በደቀቀ የበሬ ስጋ የተሰራ የቦሎኔዝ ፓስታ',
+    descriptionAm: 'ፓስታ፣ ስጋ',
     descriptionEn: 'Spaghetti topped with hearty seasoned minced beef bolognese',
     dietary: ['beef'],
     featured: true
@@ -1035,7 +1038,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Rice with Vegetables',
     price: 360,
     categoryId: 'spaghetti-rice',
-    descriptionAm: 'ከተለያዩ የተጠበሱ አትክልቶች ጋር የተቀቀለ ሩዝ',
+    descriptionAm: 'አትክልት፣ ሩዝ',
     descriptionEn: 'Steamed rice stir-fried with diced fresh vegetables and mild herbs',
     dietary: ['fasting', 'vegetarian']
   },
@@ -1045,7 +1048,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Rice with Tomato',
     price: 380,
     categoryId: 'spaghetti-rice',
-    descriptionAm: 'በቲማቲም መረቅ የታሸ ሩዝ',
+    descriptionAm: 'ሩዝ፣ ቲማቲም ሶስ',
     descriptionEn: 'Seasoned rice served with tangy tomato sauce',
     dietary: ['fasting', 'vegetarian']
   },
@@ -1055,7 +1058,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Rice with Tuna',
     price: 670,
     categoryId: 'spaghetti-rice',
-    descriptionAm: 'በቱና አሳ የተዘጋጀ ጣፋጭ ሩዝ',
+    descriptionAm: 'ሩዝ፣ ቱና፣ ቲማቲም ሶስ',
     descriptionEn: 'Fragrant rice served alongside savory seasoned tuna flakes',
     dietary: ['fish']
   },
@@ -1065,7 +1068,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Rice with Meat',
     price: 530,
     categoryId: 'spaghetti-rice',
-    descriptionAm: 'በበሬ ስጋ ቁራጮች የታጀበ ሩዝ',
+    descriptionAm: 'ሩዝ፣ ስጋ',
     descriptionEn: 'Steamed rice paired with succulent beef chunks in rich sauce',
     dietary: ['beef']
   },
@@ -1075,7 +1078,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Rice with Cooked Vegetable',
     price: 390,
     categoryId: 'spaghetti-rice',
-    descriptionAm: 'በእንፋሎት ከተቀቀለ አትክልት ጋር',
+    descriptionAm: 'ሩዝ፣ አበባ ጎመን፣ ብሮኮሊ፣ ድንች፣ ካሮት',
     descriptionEn: 'Healthy rice bowl accompanied by steamed mixed vegetables',
     dietary: ['fasting', 'vegetarian']
   },
@@ -1091,13 +1094,14 @@ export const menuItems: MenuItem[] = [
   },
   {
     id: 'sp11',
-    nameAm: 'ዊና ኮሌክሽን በቀይ አትክልት',
+    nameAm: 'ዊና ኮሌክሽን በጥሬ አትክልት',
     nameEn: 'Wina Collection with Vegetable',
     price: 350,
     categoryId: 'spaghetti-rice',
-    descriptionAm: 'ሩዝ ፣ ፓስታ እና ቀይ አትክልት ቅልቅል',
+    descriptionAm: 'ፓስታ፣ ሰላጣ፣ ቲማቲም፣ አቮካዶ፣ ድንች፣ ካሮት',
     descriptionEn: 'House specialty combo: Rice, spaghetti, and seasoned red vegetable medley',
-    dietary: ['fasting', 'vegetarian']
+    dietary: ['fasting', 'vegetarian'],
+    aliases: ['ጥሬ አትክልት', 'ቀይ አትክልት', 'ኮሌክሽን']
   },
   {
     id: 'sp12',
@@ -1105,7 +1109,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Wina Collection with Cooked Vegetable',
     price: 390,
     categoryId: 'spaghetti-rice',
-    descriptionAm: 'ሩዝ ፣ ፓስታ እና የበሰለ አትክልት ቅልቅል',
+    descriptionAm: 'ፓስታ እና የበሰለ አትክልት',
     descriptionEn: 'Combo platter: Rice, spaghetti, and steamed mixed vegetables',
     dietary: ['fasting', 'vegetarian']
   },
@@ -1115,7 +1119,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'Wina Special Collection',
     price: 740,
     categoryId: 'spaghetti-rice',
-    descriptionAm: 'ካሮት ፣ ድንች ፣ ጎመን ፣ ዶሮ ፣ እንቁላል ፣ የተጠበሰ ድንች ፣ ማዮኔዝ',
+    descriptionAm: 'ካሮት፣ ሰላጣ፣ ድንች፣ አቮካዶ፣ ቲማቲም፣ ቱና፣ ፓስታ እና ማዮኔዝ',
     descriptionEn: 'The grand feast: Rice & pasta platter with chicken, egg, fries, mayonnaise, and vegetables',
     dietary: ['chicken'],
     featured: true
@@ -1126,7 +1130,7 @@ export const menuItems: MenuItem[] = [
     nameEn: 'WINA TRIO (Firfir, Spaghetti & Salad)',
     price: 450,
     categoryId: 'spaghetti-rice',
-    descriptionAm: 'ፍርፍር ፣ ስፓጌቲ ፣ አትክልት (3 በ 1 ድንቅ ጥምረት)',
+    descriptionAm: 'ፍርፍር፣ ፓስታ፣ አትክልት',
     descriptionEn: 'Famous 3-in-1 combo: authentic Ethiopian firfir, Italian spaghetti, and fresh crisp salad',
     dietary: ['fasting', 'vegetarian'],
     featured: true
@@ -1157,7 +1161,7 @@ export const takeAwayItems: TakeAwayItem[] = [
 export const branchContacts: BranchContact[] = [
   {
     id: 'summit',
-    nameAm: 'ስሚት',
+    nameAm: 'ሰሚት',
     nameEn: 'Summit',
     phone: '0961-33 35 55',
     telUri: 'tel:+251961333555',
