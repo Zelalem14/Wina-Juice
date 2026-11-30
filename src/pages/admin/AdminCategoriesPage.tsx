@@ -10,10 +10,12 @@ import {
   X,
   Check,
   Loader2,
+  RefreshCw,
+  Database,
 } from 'lucide-react';
 
 export const AdminCategoriesPage: React.FC = () => {
-  const { categories, menuItems, addCategory, updateCategory, deleteCategory } = useMenuData();
+  const { categories, menuItems, addCategory, updateCategory, deleteCategory, refreshData, isLoading, isCloudConnected } = useMenuData();
 
   // Modal / Form state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -125,6 +127,16 @@ export const AdminCategoriesPage: React.FC = () => {
       {/* 1. TOP HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-stone-200 shadow-2xs">
         <div>
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+              isCloudConnected
+                ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            }`}>
+              <Database className="w-3 h-3" />
+              <span>{isCloudConnected ? 'Cloud DB: Supabase (Synchronized)' : 'Centralized Database (Synchronized)'}</span>
+            </span>
+          </div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900 font-serif tracking-tight">
             Menu Category Management
           </h1>
@@ -133,13 +145,23 @@ export const AdminCategoriesPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={handleOpenAdd}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm shadow-sm transition-all hover:shadow cursor-pointer active:scale-98 self-start sm:self-auto"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>Add New Category</span>
-        </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={() => refreshData()}
+            disabled={isLoading}
+            className="p-2.5 rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-50 transition-colors cursor-pointer"
+            title="Refresh categories from database"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-emerald-700' : ''}`} />
+          </button>
+          <button
+            onClick={handleOpenAdd}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm shadow-sm transition-all hover:shadow cursor-pointer active:scale-98 self-start sm:self-auto"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>Add New Category</span>
+          </button>
+        </div>
       </div>
 
       {/* 2. CATEGORIES GRID */}

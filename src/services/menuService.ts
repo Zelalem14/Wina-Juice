@@ -1,0 +1,480 @@
+import {
+  supabase,
+  isSupabaseConfigured,
+  mapDbRowToMenuItem,
+  mapMenuItemToDbRow,
+  mapDbRowToCategory,
+  mapCategoryToDbRow,
+} from '../lib/supabase';
+import type { MenuItem, MenuCategory } from '../types';
+import { menuItems as defaultMenuItems, categories as defaultCategories } from '../data/menuData';
+
+function getAuthHeaders(token?: string | null): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+/**
+ * Auto-seeds Supabase cloud database if empty on initial startup
+ */
+async function autoSeedSupabaseIfEmpty(): Promise<boolean> {
+  if (!supabase || !isSupabaseConfigured) return false;
+
+  try {
+    const { count: catCount, error: catErr } = await supabase
+      .from('categories')
+      .select('*', { count: 'exact', head: true });
+
+    if (!catErr && (catCount === 0 || catCount === null)) {
+      console.log('Seeding initial categories to Supabase cloud database...');
+      for (const cat of defaultCategories) {
+        await supabase.from('categories').upsert(mapCategoryToDbRow(cat));
+      }
+    }
+
+    const { count: itemCount, error: itemErr } = await supabase
+      .from('menu_items')
+      .select('*', { count: 'exact', head: true });
+
+    if (!itemErr && (itemCount === 0 || itemCount === null)) {
+      console.log('Seeding initial menu items to Supabase cloud database...');
+      // Batch insert in chunks of 25
+      const mapped = defaultMenuItems.map((item, idx) => ({
+        ...mapMenuItemToDbRow(item),
+        sort_order: idx,
+      }));
+      for (let i = 0; i < mapped.length; i += 25) {
+        const chunk = mapped.slice(i, i + 25);
+        await supabase.from('menu_items').upsert(chunk);
+      }
+      return true;
+    }
+  } catch (err) {
+    console.warn('Auto-seed check notice:', err);
+  }
+  return false;
+}
+
+export const menuService = {
+  isCloudConfigured(): boolean {
+    return isSupabaseConfigured;
+  },
+
+  /**
+   * Fetch all menu items from centralized cloud database or API server
+   */
+  async fetchMenuItems(): Promise<MenuItem[]> {
+    // 1. If Supabase cloud database is configured
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('menu_items')
+          .select('*')
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        if (Array.isArray(data) && data.length > 0) {
+          return data.map(mapDbRowToMenuItem);
+        }
+
+        // Auto-seed if newly created database
+        const seeded = await autoSeedSupabaseIfEmpty();
+        if (seeded) {
+          const { data: recheck } = await supabase
+            .from('menu_items')
+            .select('*')
+            .order('sort_order', { ascending: true });
+          if (recheck && recheck.length > 0) {
+            return recheck.map(mapDbRowToMenuItem);
+          }
+        }
+      } catch (err) {
+        console.warn('Supabase fetch error, attempting API fallback:', err);
+      }
+    }
+
+    // 2. Centralized Server API fallback (/api/menu)
+    const res = await fetch('/api/menu', {
+      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch menu: ${res.status} ${res.statusText}`);
+    }
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) {
+      throw new Error('Server returned non-JSON response');
+    }
+    const items = await res.json();
+    if (!Array.isArray(items)) {
+      throw new Error('Invalid menu data format from server');
+    }
+    return items;
+  },
+
+  /**
+   * Fetch all categories from centralized cloud database or API server
+   */
+  async fetchCategories(): Promise<MenuCategory[]> {
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('categories')
+          .select('*')
+          .order('sort_order', { ascending: true });
+
+        if (error) throw error;
+
+        if (Array.isArray(data) && data.length > 0) {
+          return data.map(mapDbRowToCategory);
+        }
+
+        // Auto-seed if newly created database
+        await autoSeedSupabaseIfEmpty();
+        const { data: recheck } = await supabase
+          .from('categories')
+          .select('*')
+          .order('sort_order', { ascending: true });
+        if (recheck && recheck.length > 0) {
+          return recheck.map(mapDbRowToCategory);
+        }
+      } catch (err) {
+        console.warn('Supabase categories fetch error, attempting API fallback:', err);
+      }
+    }
+
+    const res = await fetch('/api/categories', {
+      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch categories: ${res.status} ${res.statusText}`);
+    }
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) {
+      throw new Error('Server returned non-JSON response');
+    }
+    const cats = await res.json();
+    if (!Array.isArray(cats)) {
+      throw new Error('Invalid categories data format from server');
+    }
+    return cats;
+  },
+
+  /**
+   * Add a new menu item to the shared database
+   */
+  async addItem(itemData: Partial<MenuItem>, token?: string | null): Promise<MenuItem> {
+    const cleanId = itemData.id || `item_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const newItem: MenuItem = {
+      id: cleanId,
+      nameAm: (itemData.nameAm || '').trim(),
+      nameEn: (itemData.nameEn || '').trim(),
+      price: Number(itemData.price) || 0,
+      priceNote: itemData.priceNote?.trim() || undefined,
+      categoryId: itemData.categoryId || 'burgers',
+      descriptionAm: itemData.descriptionAm?.trim() || '',
+      descriptionEn: itemData.descriptionEn?.trim() || '',
+      dietary: itemData.dietary || [],
+      featured: Boolean(itemData.featured),
+      image: itemData.image || '',
+      available: itemData.available !== undefined ? Boolean(itemData.available) : true,
+      aliases: itemData.aliases || [],
+    };
+
+    // 1. Supabase Cloud Database
+    if (isSupabaseConfigured && supabase) {
+      const dbRow = mapMenuItemToDbRow(newItem);
+      const { data, error } = await supabase
+        .from('menu_items')
+        .insert(dbRow)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Supabase addItem error:', error);
+        throw new Error(`Failed to save to cloud database: ${error.message}`);
+      }
+      return mapDbRowToMenuItem(data);
+    }
+
+    // 2. Centralized Server API
+    const res = await fetch('/api/menu', {
+      method: 'POST',
+      headers: getAuthHeaders(token),
+      body: JSON.stringify(newItem),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ error: 'Server error' }));
+      throw new Error(errorData.error || `Server error: ${res.status}`);
+    }
+
+    const saved = await res.json();
+    return saved;
+  },
+
+  /**
+   * Update an existing menu item in the shared database
+   */
+  async updateItem(id: string, updates: Partial<MenuItem>, token?: string | null): Promise<MenuItem> {
+    if (isSupabaseConfigured && supabase) {
+      const dbRow = mapMenuItemToDbRow(updates);
+      const { data, error } = await supabase
+        .from('menu_items')
+        .update(dbRow)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Supabase updateItem error:', error);
+        throw new Error(`Failed to update in cloud database: ${error.message}`);
+      }
+      return mapDbRowToMenuItem(data);
+    }
+
+    const res = await fetch(`/api/menu/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(token),
+      body: JSON.stringify(updates),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ error: 'Server error' }));
+      throw new Error(errorData.error || `Server error: ${res.status}`);
+    }
+
+    return await res.json();
+  },
+
+  /**
+   * Update item price in the shared database
+   */
+  async updatePrice(id: string, price: number, token?: string | null): Promise<MenuItem> {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('menu_items')
+        .update({ price: Number(price), updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Supabase updatePrice error:', error);
+        throw new Error(`Failed to update price in cloud database: ${error.message}`);
+      }
+      return mapDbRowToMenuItem(data);
+    }
+
+    const res = await fetch(`/api/menu/${id}/price`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(token),
+      body: JSON.stringify({ price }),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ error: 'Server error' }));
+      throw new Error(errorData.error || `Server error: ${res.status}`);
+    }
+
+    return await res.json();
+  },
+
+  /**
+   * Toggle item availability in the shared database
+   */
+  async toggleAvailability(id: string, available: boolean, token?: string | null): Promise<MenuItem> {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('menu_items')
+        .update({ available: Boolean(available), updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Supabase toggleAvailability error:', error);
+        throw new Error(`Failed to update availability in cloud database: ${error.message}`);
+      }
+      return mapDbRowToMenuItem(data);
+    }
+
+    const res = await fetch(`/api/menu/${id}/availability`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(token),
+      body: JSON.stringify({ available }),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ error: 'Server error' }));
+      throw new Error(errorData.error || `Server error: ${res.status}`);
+    }
+
+    return await res.json();
+  },
+
+  /**
+   * Delete an item from the shared database
+   */
+  async deleteItem(id: string, token?: string | null): Promise<boolean> {
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase
+        .from('menu_items')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        console.error('Supabase deleteItem error:', error);
+        throw new Error(`Failed to delete from cloud database: ${error.message}`);
+      }
+      return true;
+    }
+
+    const res = await fetch(`/api/menu/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(token),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ error: 'Server error' }));
+      throw new Error(errorData.error || `Server error: ${res.status}`);
+    }
+
+    return true;
+  },
+
+  /**
+   * Add a new category to the shared database
+   */
+  async addCategory(categoryData: Partial<MenuCategory>, token?: string | null): Promise<MenuCategory> {
+    const cleanId = categoryData.id || `cat_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const newCat: MenuCategory = {
+      id: cleanId,
+      nameAm: (categoryData.nameAm || '').trim(),
+      nameEn: (categoryData.nameEn || '').trim(),
+      iconName: categoryData.iconName || 'Utensils',
+      themeColor: categoryData.themeColor || 'green',
+      side: categoryData.side || 1,
+      description: categoryData.description?.trim() || '',
+      image: categoryData.image || '',
+    };
+
+    if (isSupabaseConfigured && supabase) {
+      const dbRow = mapCategoryToDbRow(newCat);
+      const { data, error } = await supabase
+        .from('categories')
+        .insert(dbRow)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Supabase addCategory error:', error);
+        throw new Error(`Failed to add category to cloud database: ${error.message}`);
+      }
+      return mapDbRowToCategory(data);
+    }
+
+    const res = await fetch('/api/categories', {
+      method: 'POST',
+      headers: getAuthHeaders(token),
+      body: JSON.stringify(newCat),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ error: 'Server error' }));
+      throw new Error(errorData.error || `Server error: ${res.status}`);
+    }
+
+    return await res.json();
+  },
+
+  /**
+   * Update category in shared database
+   */
+  async updateCategory(id: string, updates: Partial<MenuCategory>, token?: string | null): Promise<MenuCategory> {
+    if (isSupabaseConfigured && supabase) {
+      const dbRow = mapCategoryToDbRow(updates);
+      const { data, error } = await supabase
+        .from('categories')
+        .update(dbRow)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Supabase updateCategory error:', error);
+        throw new Error(`Failed to update category in cloud database: ${error.message}`);
+      }
+      return mapDbRowToCategory(data);
+    }
+
+    const res = await fetch(`/api/categories/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(token),
+      body: JSON.stringify(updates),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ error: 'Server error' }));
+      throw new Error(errorData.error || `Server error: ${res.status}`);
+    }
+
+    return await res.json();
+  },
+
+  /**
+   * Delete category from shared database
+   */
+  async deleteCategory(id: string, token?: string | null): Promise<{ success: boolean; error?: string }> {
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase
+        .from('categories')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+      return { success: true };
+    }
+
+    const res = await fetch(`/api/categories/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(token),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { success: false, error: data.error || 'Failed to delete category' };
+    }
+    return { success: true };
+  },
+
+  /**
+   * Real-time subscription for instant cross-device updates
+   */
+  subscribeToChanges(onMenuChange: () => void, onCategoryChange: () => void): () => void {
+    if (!isSupabaseConfigured || !supabase) {
+      return () => {};
+    }
+
+    const client = supabase;
+    const channel = client
+      .channel('wina-live-menu-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, () => {
+        onMenuChange();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'categories' }, () => {
+        onCategoryChange();
+      })
+      .subscribe();
+
+    return () => {
+      client.removeChannel(channel);
+    };
+  },
+};

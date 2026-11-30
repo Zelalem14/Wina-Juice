@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "seed:supabase": "node scripts/seed_supabase.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "@types/qrcode": "^1.5.6",
     "framer-motion": "^12.4.7",
     "lucide-react": "^1.16.0",

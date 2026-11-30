@@ -15,6 +15,7 @@ import {
   X,
   Filter,
   RefreshCw,
+  Database,
 } from 'lucide-react';
 
 export const AdminMenuPage: React.FC = () => {
@@ -23,6 +24,7 @@ export const AdminMenuPage: React.FC = () => {
     menuItems,
     categories,
     isLoading,
+    isCloudConnected,
     refreshData,
     addItem,
     updateItem,
@@ -132,6 +134,16 @@ export const AdminMenuPage: React.FC = () => {
       {/* 1. TOP HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-stone-200 shadow-2xs">
         <div>
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+              isCloudConnected
+                ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            }`}>
+              <Database className="w-3 h-3" />
+              <span>{isCloudConnected ? 'Cloud DB: Supabase (Synchronized)' : 'Centralized Database (Synchronized)'}</span>
+            </span>
+          </div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900 font-serif tracking-tight">
             Menu Item Management
           </h1>

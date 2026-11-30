@@ -10,10 +10,12 @@ import {
   ExternalLink,
   ChevronRight,
   Sparkles,
+  RefreshCw,
+  Database,
 } from 'lucide-react';
 
 export const AdminDashboardPage: React.FC = () => {
-  const { menuItems, categories, stats, toggleAvailability } = useMenuData();
+  const { menuItems, categories, stats, toggleAvailability, isLoading, refreshData, isCloudConnected } = useMenuData();
 
   // Top 6 recent items or highlighted items
   const recentItems = menuItems.slice(0, 6);
@@ -23,9 +25,19 @@ export const AdminDashboardPage: React.FC = () => {
       {/* 1. TOP GREETING & QUICK SHORTCUTS */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-stone-200/80 shadow-2xs">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Wina Juice Real-Time Control Center</span>
+          <div className="flex items-center gap-2 flex-wrap mb-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Wina Juice Real-Time Control Center</span>
+            </div>
+            <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+              isCloudConnected
+                ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            }`}>
+              <Database className="w-3 h-3" />
+              <span>{isCloudConnected ? 'Cloud DB: Supabase Connected' : 'Centralized Database Active'}</span>
+            </div>
           </div>
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-stone-900 font-serif tracking-tight">
             Menu Management Dashboard
@@ -36,6 +48,15 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            onClick={() => refreshData()}
+            disabled={isLoading}
+            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-50 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+            title="Synchronize and fetch latest menu from database"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-700' : ''}`} />
+            <span>{isLoading ? 'Syncing...' : 'Sync Menu'}</span>
+          </button>
           <Link
             to="/admin/menu?new=true"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm shadow-sm transition-all hover:shadow cursor-pointer active:scale-98"

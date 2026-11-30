@@ -73,7 +73,17 @@ function saveMenu(items: MenuItem[]) {
     fs.writeFileSync(tempFile, JSON.stringify(items, null, 2), 'utf8');
     fs.renameSync(tempFile, menuFile);
   } catch (err) {
-    console.warn('Could not write menu to disk (read-only filesystem or serverless), cached in memory:', err);
+    console.warn('Could not write menu to primary disk path, cached in memory:', err);
+  }
+
+  // Ensure data/menu.json in repo root is also permanently synced
+  try {
+    const fallbackMenu = path.join(fallbackDataDir, 'menu.json');
+    if (fallbackMenu !== menuFile && fs.existsSync(fallbackDataDir)) {
+      fs.writeFileSync(fallbackMenu, JSON.stringify(items, null, 2), 'utf8');
+    }
+  } catch (err) {
+    console.warn('Could not sync fallback menu file:', err);
   }
 }
 
@@ -108,7 +118,17 @@ function saveCategories(categories: MenuCategory[]) {
     fs.writeFileSync(tempFile, JSON.stringify(categories, null, 2), 'utf8');
     fs.renameSync(tempFile, categoriesFile);
   } catch (err) {
-    console.warn('Could not write categories to disk, cached in memory:', err);
+    console.warn('Could not write categories to primary disk path, cached in memory:', err);
+  }
+
+  // Ensure data/categories.json in repo root is also permanently synced
+  try {
+    const fallbackCat = path.join(fallbackDataDir, 'categories.json');
+    if (fallbackCat !== categoriesFile && fs.existsSync(fallbackDataDir)) {
+      fs.writeFileSync(fallbackCat, JSON.stringify(categories, null, 2), 'utf8');
+    }
+  } catch (err) {
+    console.warn('Could not sync fallback categories file:', err);
   }
 }
 
