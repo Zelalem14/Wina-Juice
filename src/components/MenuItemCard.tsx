@@ -28,11 +28,23 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({ item, category }) =>
 
   return (
     <div
-      className={`rounded-2xl sm:rounded-3xl p-4 sm:p-6 border-2 ${cardBorderClass} shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group ${
+      className={`rounded-2xl sm:rounded-3xl p-4 sm:p-5 lg:p-6 border-2 ${cardBorderClass} shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between h-full group ${
         isUnavailable ? 'opacity-70 bg-stone-100/60' : 'bg-white'
       }`}
     >
       <div>
+        {/* Food Image (if present, maintains aspect ratio without stretching) */}
+        {item.image && (
+          <div className="w-full h-44 sm:h-48 md:h-44 lg:h-48 rounded-xl sm:rounded-2xl overflow-hidden mb-3.5 relative bg-stone-100 shrink-0 border border-stone-100">
+            <img
+              src={item.image}
+              alt={item.nameEn}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              loading="lazy"
+            />
+          </div>
+        )}
+
         {/* Top Header: Title, Special Badge, Price */}
         <div className="flex items-start justify-between gap-2 sm:gap-3 mb-2">
           <div className="flex-1 min-w-0">

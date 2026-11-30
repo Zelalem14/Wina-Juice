@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { extraItems, takeAwayItems } from '../data/menuData';
 import { useMenuData } from '../context/MenuDataContext';
@@ -22,6 +22,7 @@ import {
   Soup,
   Smile,
   ChevronRight,
+  ChevronLeft,
   Sparkles
 } from 'lucide-react';
 
@@ -42,6 +43,27 @@ export const MenuPage: React.FC<MenuPageProps> = ({
   const searchQuery = externalSearchQuery !== undefined ? externalSearchQuery : internalSearchQuery;
   const setSearchQuery = externalSetSearchQuery || setInternalSearchQuery;
   const [headerHeight, setHeaderHeight] = useState(84);
+  const categoryScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollIndicators = useCallback(() => {
+    const el = categoryScrollRef.current;
+    if (!el) return;
+    const { scrollLeft, scrollWidth, clientWidth } = el;
+    setCanScrollLeft(scrollLeft > 6);
+    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 6);
+  }, []);
+
+  const scrollCategoryNav = (direction: 'left' | 'right') => {
+    const el = categoryScrollRef.current;
+    if (!el) return;
+    const scrollStep = Math.max(el.clientWidth * 0.65, 280);
+    el.scrollBy({
+      left: direction === 'left' ? -scrollStep : scrollStep,
+      behavior: 'smooth',
+    });
+  };
 
   // Measure sticky header height to dynamically stick category bar directly beneath it
   useEffect(() => {
@@ -52,9 +74,42 @@ export const MenuPage: React.FC<MenuPageProps> = ({
       }
     };
     updateHeaderHeight();
+    const timer = setTimeout(updateHeaderHeight, 200);
     window.addEventListener('resize', updateHeaderHeight);
-    return () => window.removeEventListener('resize', updateHeaderHeight);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', updateHeaderHeight);
+    };
   }, []);
+
+  // Check scroll indicators on mount, categories change, and window resize
+  useEffect(() => {
+    updateScrollIndicators();
+    window.addEventListener('resize', updateScrollIndicators);
+    return () => window.removeEventListener('resize', updateScrollIndicators);
+  }, [updateScrollIndicators, categories]);
+
+  // Handle desktop mouse wheel horizontal scroll on category bar
+  useEffect(() => {
+    const el = categoryScrollRef.current;
+    if (!el) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
+        const atLeft = el.scrollLeft <= 2;
+        const atRight = el.scrollLeft >= el.scrollWidth - el.clientWidth - 2;
+
+        if ((e.deltaY > 0 && !atRight) || (e.deltaY < 0 && !atLeft)) {
+          e.preventDefault();
+          el.scrollBy({ left: e.deltaY * 1.25, behavior: 'auto' });
+          updateScrollIndicators();
+        }
+      }
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, [updateScrollIndicators]);
 
   // Scroll to top on mount
   useEffect(() => {
@@ -141,7 +196,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
   }, [isSearching, selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-[#fbfbf9] text-stone-800 pb-20">
+    <div className="min-h-screen bg-[#fbfbf9] text-stone-800 pb-20 overflow-x-hidden">
       {/* 1. TOP HEADER BANNER */}
       <section className="bg-gradient-to-b from-emerald-950 via-emerald-900 to-emerald-950 text-white py-8 sm:py-12 px-3 sm:px-4 relative overflow-hidden">
         <div className="absolute top-0 right-0 -mr-20 -mt-20 w-72 sm:w-80 h-72 sm:h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
@@ -160,14 +215,14 @@ export const MenuPage: React.FC<MenuPageProps> = ({
           </p>
 
           {/* Quick Search Input */}
-          <div className="max-w-md mx-auto relative px-1">
+          <div className="max-w-md lg:max-w-xl mx-auto relative px-1">
             <Search className="w-4 h-4 sm:w-5 sm:h-5 text-stone-400 absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search food, juices, burgers... / ምግቦችን ይፈልጉ"
-              className="w-full pl-10 sm:pl-12 pr-10 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-white text-stone-900 placeholder:text-stone-400 text-xs sm:text-sm shadow-xl focus:outline-none focus:ring-2 focus:ring-emerald-400 border border-white/20"
+              className="w-full pl-10 sm:pl-12 pr-10 py-2.5 sm:py-3.5 lg:py-4 rounded-xl sm:rounded-2xl bg-white text-stone-900 placeholder:text-stone-400 text-xs sm:text-sm lg:text-base shadow-xl focus:outline-none focus:ring-2 focus:ring-emerald-400 border border-white/20 transition-all"
             />
             {searchQuery && (
               <button
@@ -184,12 +239,31 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
       {/* 2. STICKY HORIZONTAL CATEGORY NAVIGATION BAR */}
       <div
-        className="sticky z-30 bg-[#fbfbf9]/95 backdrop-blur-md border-b border-stone-200 py-2 sm:py-2.5 px-3 sm:px-4 shadow-xs"
+        className="sticky z-30 bg-[#fbfbf9]/95 backdrop-blur-md border-b border-stone-200/90 py-2 sm:py-2.5 px-3 sm:px-4 lg:px-6 shadow-xs"
         style={{ top: `${headerHeight}px` }}
       >
-        <div className="max-w-7xl mx-auto flex items-center">
+        <div className="max-w-7xl xl:max-w-[1360px] 2xl:max-w-[1500px] mx-auto relative flex items-center">
+          {/* Subtle Left Scroll Button & Indicator (Desktop) */}
+          {canScrollLeft && (
+            <div className="hidden sm:flex absolute left-0 top-0 bottom-0 z-20 items-center pr-5 pl-0.5 bg-gradient-to-r from-[#fbfbf9] via-[#fbfbf9]/95 to-transparent pointer-events-none">
+              <button
+                type="button"
+                onClick={() => scrollCategoryNav('left')}
+                className="w-8 h-8 rounded-full bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-800 border border-stone-200/90 shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95 pointer-events-auto cursor-pointer"
+                title="Scroll categories left"
+                aria-label="Scroll categories left"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           {/* Horizontal Food Category Navigation Bar */}
-          <div className="w-full flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar scroll-smooth py-0.5">
+          <div
+            ref={categoryScrollRef}
+            onScroll={updateScrollIndicators}
+            className="w-full flex items-center gap-1.5 sm:gap-2 lg:gap-2.5 overflow-x-auto no-scrollbar scroll-smooth py-1 px-1"
+          >
             {/* All Categories Button */}
             <button
               onClick={(e) => {
@@ -201,13 +275,13 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 }
                 (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
               }}
-              className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold shrink-0 transition-all cursor-pointer ${
-                (!isSearching && selectedCategory === null) || (isSearching)
-                  ? 'bg-emerald-700 text-white shadow-md'
-                  : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
+              className={`flex items-center gap-1.5 px-3.5 sm:px-4 lg:px-5 py-1.5 sm:py-2 lg:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold shrink-0 whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                (!isSearching && selectedCategory === null) || isSearching
+                  ? 'bg-emerald-700 text-white shadow-md shadow-emerald-900/10 scale-[1.02] border border-emerald-700'
+                  : 'bg-white text-stone-700 hover:bg-stone-50 hover:text-emerald-800 border border-stone-200/90 hover:border-emerald-300'
               }`}
             >
-              <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>All ({isSearching ? totalMatchCount : menuItems.length + extraItems.length + takeAwayItems.length})</span>
             </button>
 
@@ -245,19 +319,19 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                     }
                     (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                   }}
-                  className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold shrink-0 transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 sm:px-4 lg:px-4.5 py-1.5 sm:py-2 lg:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold shrink-0 whitespace-nowrap transition-all duration-200 cursor-pointer ${
                     isActive
-                      ? 'bg-emerald-700 text-white shadow-md'
+                      ? 'bg-emerald-700 text-white shadow-md shadow-emerald-900/10 scale-[1.02] border border-emerald-700'
                       : hasMatches
-                      ? 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
+                      ? 'bg-white text-stone-700 hover:bg-stone-50 hover:text-emerald-800 border border-stone-200/90 hover:border-emerald-300'
                       : 'bg-stone-100/70 text-stone-400 border border-stone-200/50 opacity-60'
                   }`}
                 >
-                  {getCategoryIcon(cat.iconName)}
-                  <span>{cat.nameEn}</span>
-                  <span className={`text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full ${
+                  <span className="shrink-0">{getCategoryIcon(cat.iconName)}</span>
+                  <span className="whitespace-nowrap">{cat.nameEn}</span>
+                  <span className={`text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full shrink-0 ${
                     isActive
-                      ? 'bg-emerald-800 text-emerald-100'
+                      ? 'bg-emerald-800 text-emerald-100 font-extrabold'
                       : isSearching && count > 0
                       ? 'bg-emerald-100 text-emerald-800 font-extrabold'
                       : 'bg-stone-100 text-stone-500'
@@ -268,11 +342,26 @@ export const MenuPage: React.FC<MenuPageProps> = ({
               );
             })}
           </div>
+
+          {/* Subtle Right Scroll Button & Indicator (Desktop) */}
+          {canScrollRight && (
+            <div className="hidden sm:flex absolute right-0 top-0 bottom-0 z-20 items-center pl-5 pr-0.5 bg-gradient-to-l from-[#fbfbf9] via-[#fbfbf9]/95 to-transparent pointer-events-none">
+              <button
+                type="button"
+                onClick={() => scrollCategoryNav('right')}
+                className="w-8 h-8 rounded-full bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-800 border border-stone-200/90 shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95 pointer-events-auto cursor-pointer"
+                title="Scroll categories right"
+                aria-label="Scroll categories right"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
       {/* 3. MENU CONTENT SECTIONS */}
-      <div id="menu-content-top" className="max-w-7xl mx-auto px-4 pt-6 sm:pt-10 scroll-mt-44">
+      <div id="menu-content-top" className="max-w-7xl xl:max-w-[1360px] 2xl:max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-6 sm:pt-10 scroll-mt-44">
         {/* Search Results Summary Banner */}
         {isSearching && (
           <div className="mb-8 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
@@ -310,16 +399,16 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
         {/* Back Link if single category selected and not searching */}
         {!isSearching && selectedCategory && (
-          <div className="mb-6 flex items-center justify-between">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2.5">
             <button
               onClick={() => handleSelectCategory(null)}
-              className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-3.5 py-2 rounded-xl border border-emerald-200 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-emerald-200 transition-colors whitespace-nowrap active:scale-95"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>Show All Categories</span>
             </button>
-            <span className="text-xs text-stone-500">
-              Showing single category view
+            <span className="text-[11px] sm:text-xs text-stone-500 whitespace-nowrap">
+              Single category view
             </span>
           </div>
         )}
@@ -381,7 +470,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-3.5">
                           {filteredExtraItems.map((item) => (
                             <div
                               key={item.id}
@@ -488,7 +577,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 </div>
 
                 {/* Items Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
                   {items.map((item) => (
                     <MenuItemCard
                       key={item.id}

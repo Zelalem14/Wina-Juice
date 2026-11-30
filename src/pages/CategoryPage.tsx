@@ -118,7 +118,7 @@ export const CategoryPage: React.FC = () => {
       </div>
 
       {/* 3. MAIN CONTENT AREA */}
-      <div className="max-w-7xl mx-auto px-4 pt-8">
+      <div className="max-w-7xl xl:max-w-[1360px] 2xl:max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-8">
         {/* Search Filter Within Category (for categories with items) */}
         {!isExtraTakeaway && (
           <div className="mb-8 max-w-md relative">
@@ -145,7 +145,7 @@ export const CategoryPage: React.FC = () => {
         {!isExtraTakeaway && (
           <>
             {categoryItems.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
                 {categoryItems.map((item) => (
                   <MenuItemCard
                     key={item.id}

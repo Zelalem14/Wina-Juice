@@ -112,7 +112,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-xs transition-all duration-300">
       {/* 1. TOP TICKER: 6 Addis Ababa Branches */}
       <div className="bg-emerald-900 text-emerald-100 text-[10px] sm:text-[11px] lg:text-xs py-1.5 px-3 sm:px-4 md:px-6 lg:px-8 border-b border-emerald-950">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+        <div className="max-w-7xl xl:max-w-[1360px] 2xl:max-w-[1500px] mx-auto flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 w-full lg:w-auto">
             <span className="font-semibold text-emerald-300 flex items-center gap-1 shrink-0">
               <MapPin className="w-3.5 h-3.5" /> 6 Branches:
@@ -139,7 +139,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* 2. MAIN NAVBAR */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-2.5 sm:py-3.5">
+      <div className="max-w-7xl xl:max-w-[1360px] 2xl:max-w-[1500px] mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-2.5 sm:py-3.5">
         <div className="flex items-center justify-between gap-2 sm:gap-4">
           {/* Brand Logo & Name */}
           <Link
