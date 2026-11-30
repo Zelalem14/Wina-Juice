@@ -30,29 +30,50 @@ function parseRequestBody(req: IncomingMessage): Promise<any> {
     return Promise.resolve(b);
   }
 
-  return new Promise((resolve, reject) => {
+  // If GET or HEAD, or stream already ended, return empty object
+  if (req.method === 'GET' || req.method === 'HEAD' || (req as any).readableEnded || req.complete) {
+    return Promise.resolve({});
+  }
+
+  return new Promise((resolve) => {
     let body = '';
+    let timedOut = false;
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      resolve({});
+    }, 4000); // 4-second safety timeout so serverless handlers never hang
+
     req.on('data', (chunk) => {
+      if (timedOut) return;
       body += chunk;
       // 10MB limit for image uploads
       if (body.length > 10 * 1024 * 1024) {
+        clearTimeout(timeout);
         req.destroy();
-        reject(new Error('Payload too large'));
+        resolve({});
       }
     });
+
     req.on('end', () => {
+      if (timedOut) return;
+      clearTimeout(timeout);
       if (!body) return resolve({});
       try {
         resolve(JSON.parse(body));
-      } catch (err) {
+      } catch {
         resolve({ raw: body });
       }
     });
-    req.on('error', reject);
+
+    req.on('error', () => {
+      clearTimeout(timeout);
+      resolve({});
+    });
   });
 }
 
 function sendJson(res: ServerResponse, statusCode: number, data: any) {
+  if (res.writableEnded) return;
   res.writeHead(statusCode, {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': '*',
@@ -80,13 +101,27 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
   const url = new URL(rawUrl, `http://${req.headers.host || 'localhost'}`);
   let pathname = url.pathname;
 
-  // If Vercel rewrote to /api/index or /api, inspect query parameters or x-path
-  if (pathname === '/api' || pathname === '/api/index') {
-    const q = (req as any).query;
+  // Extract path from Vercel catch-all or query parameters
+  const q = (req as any).query;
+  if (
+    pathname.includes('[...path]') ||
+    pathname.includes('[path]') ||
+    pathname === '/api' ||
+    pathname === '/api/index' ||
+    pathname === '/api/'
+  ) {
     if (q?.path) {
       const sub = Array.isArray(q.path) ? q.path.join('/') : q.path;
       pathname = `/api/${sub}`;
+    } else if (req.url && !req.url.includes('[...path]')) {
+      const parsed = new URL(req.url, 'http://localhost');
+      pathname = parsed.pathname;
     }
+  }
+
+  // Remove trailing slashes (e.g. /api/categories/ -> /api/categories)
+  if (pathname.length > 4 && pathname.endsWith('/')) {
+    pathname = pathname.slice(0, -1);
   }
 
   // Only handle /api/* requests
@@ -283,16 +318,32 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     if (pathname === '/api/categories' && req.method === 'POST') {
       const user = getAuthUser(req);
       if (!user) {
-        sendJson(res, 401, { error: 'Unauthorized: Admin login required' });
+        sendJson(res, 401, { error: 'Unauthorized: Admin login session expired or required' });
         return true;
       }
       const body = await parseRequestBody(req);
-      if (!body.nameEn || !body.nameAm) {
-        sendJson(res, 400, { error: 'English and Amharic category names are required' });
+      const nameEn = (body.nameEn || body.name_en || '').trim();
+      const nameAm = (body.nameAm || body.name_am || '').trim();
+      if (!nameEn || !nameAm) {
+        sendJson(res, 400, { error: 'Both English and Amharic category names are required' });
         return true;
       }
-      const newCat = createCategory(body);
-      sendJson(res, 201, newCat);
+      try {
+        const newCat = createCategory({
+          ...body,
+          nameEn,
+          nameAm,
+          description: (body.description || '').trim(),
+          image: (body.image || '').trim(),
+          themeColor: body.themeColor || 'green',
+          side: body.side ? (Number(body.side) as 1 | 2) : 1,
+          iconName: body.iconName || 'Utensils',
+        });
+        sendJson(res, 201, newCat);
+      } catch (err: any) {
+        console.error('Failed to create category:', err);
+        sendJson(res, 500, { error: err.message || 'Failed to create category on server' });
+      }
       return true;
     }
 

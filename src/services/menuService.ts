@@ -351,31 +351,48 @@ export const menuService = {
    * Add a new category to the shared database
    */
   async addCategory(categoryData: Partial<MenuCategory>, token?: string | null): Promise<MenuCategory> {
-    const cleanId = categoryData.id || `cat_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const nameEn = (categoryData.nameEn || '').trim();
+    const nameAm = (categoryData.nameAm || '').trim();
+    if (!nameEn || !nameAm) {
+      throw new Error('Both English and Amharic category names are required.');
+    }
+
+    let cleanId = (categoryData.id || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    if (!cleanId) {
+      cleanId = nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    }
+    if (!cleanId) {
+      cleanId = `cat_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    }
+
     const newCat: MenuCategory = {
       id: cleanId,
-      nameAm: (categoryData.nameAm || '').trim(),
-      nameEn: (categoryData.nameEn || '').trim(),
+      nameAm,
+      nameEn,
       iconName: categoryData.iconName || 'Utensils',
       themeColor: categoryData.themeColor || 'green',
       side: categoryData.side || 1,
       description: categoryData.description?.trim() || '',
-      image: categoryData.image || '',
+      image: categoryData.image?.trim() || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80',
     };
 
     if (isSupabaseConfigured && supabase) {
-      const dbRow = mapCategoryToDbRow(newCat);
-      const { data, error } = await supabase
-        .from('categories')
-        .insert(dbRow)
-        .select()
-        .single();
+      try {
+        const dbRow = mapCategoryToDbRow(newCat);
+        const { data, error } = await supabase
+          .from('categories')
+          .upsert(dbRow, { onConflict: 'id' })
+          .select()
+          .single();
 
-      if (error) {
-        console.error('Supabase addCategory error:', error);
-        throw new Error(`Failed to add category to cloud database: ${error.message}`);
+        if (error) {
+          console.warn('Supabase addCategory error, trying API fallback:', error.message);
+        } else if (data) {
+          return mapDbRowToCategory(data);
+        }
+      } catch (cloudErr: any) {
+        console.warn('Supabase addCategory exception, trying API fallback:', cloudErr.message);
       }
-      return mapDbRowToCategory(data);
     }
 
     const res = await fetch('/api/categories', {
@@ -385,8 +402,28 @@ export const menuService = {
     });
 
     if (!res.ok) {
-      const errorData = await res.json().catch(() => ({ error: 'Server error' }));
-      throw new Error(errorData.error || `Server error: ${res.status}`);
+      let errorMsg = `Server error (${res.status})`;
+      try {
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const errorData = await res.json();
+          errorMsg = errorData.error || errorData.message || errorMsg;
+        } else {
+          const text = await res.text();
+          if (text && text.length < 200 && !text.includes('<!DOCTYPE')) {
+            errorMsg = text;
+          } else if (res.status === 401) {
+            errorMsg = 'Admin session unauthorized. Please log in again.';
+          } else if (res.status === 404) {
+            errorMsg = 'Category API endpoint not found on server.';
+          } else if (res.status === 500) {
+            errorMsg = 'Server encountered an error creating the category. Please try again.';
+          }
+        }
+      } catch {
+        // Fallback default
+      }
+      throw new Error(errorMsg);
     }
 
     return await res.json();
@@ -397,19 +434,23 @@ export const menuService = {
    */
   async updateCategory(id: string, updates: Partial<MenuCategory>, token?: string | null): Promise<MenuCategory> {
     if (isSupabaseConfigured && supabase) {
-      const dbRow = mapCategoryToDbRow(updates);
-      const { data, error } = await supabase
-        .from('categories')
-        .update(dbRow)
-        .eq('id', id)
-        .select()
-        .single();
+      try {
+        const dbRow = mapCategoryToDbRow(updates);
+        const { data, error } = await supabase
+          .from('categories')
+          .update(dbRow)
+          .eq('id', id)
+          .select()
+          .single();
 
-      if (error) {
-        console.error('Supabase updateCategory error:', error);
-        throw new Error(`Failed to update category in cloud database: ${error.message}`);
+        if (error) {
+          console.warn('Supabase updateCategory error, trying API fallback:', error.message);
+        } else if (data) {
+          return mapDbRowToCategory(data);
+        }
+      } catch (cloudErr: any) {
+        console.warn('Supabase updateCategory exception, trying API fallback:', cloudErr.message);
       }
-      return mapDbRowToCategory(data);
     }
 
     const res = await fetch(`/api/categories/${id}`, {
@@ -419,8 +460,19 @@ export const menuService = {
     });
 
     if (!res.ok) {
-      const errorData = await res.json().catch(() => ({ error: 'Server error' }));
-      throw new Error(errorData.error || `Server error: ${res.status}`);
+      let errorMsg = `Server error (${res.status})`;
+      try {
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const errorData = await res.json();
+          errorMsg = errorData.error || errorData.message || errorMsg;
+        } else if (res.status === 401) {
+          errorMsg = 'Admin session unauthorized. Please log in again.';
+        } else if (res.status === 404) {
+          errorMsg = 'Category not found on server.';
+        }
+      } catch {}
+      throw new Error(errorMsg);
     }
 
     return await res.json();
@@ -431,15 +483,20 @@ export const menuService = {
    */
   async deleteCategory(id: string, token?: string | null): Promise<{ success: boolean; error?: string }> {
     if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase
-        .from('categories')
-        .delete()
-        .eq('id', id);
+      try {
+        const { error } = await supabase
+          .from('categories')
+          .delete()
+          .eq('id', id);
 
-      if (error) {
-        return { success: false, error: error.message };
+        if (error) {
+          console.warn('Supabase deleteCategory error, trying API fallback:', error.message);
+        } else {
+          return { success: true };
+        }
+      } catch (cloudErr: any) {
+        console.warn('Supabase deleteCategory exception, trying API fallback:', cloudErr.message);
       }
-      return { success: true };
     }
 
     const res = await fetch(`/api/categories/${id}`, {
@@ -449,7 +506,7 @@ export const menuService = {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { success: false, error: data.error || 'Failed to delete category' };
+      return { success: false, error: data.error || `Failed to delete category (${res.status})` };
     }
     return { success: true };
   },

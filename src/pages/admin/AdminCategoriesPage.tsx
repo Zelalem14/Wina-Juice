@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useMenuData } from '../../context/MenuDataContext';
 import type { MenuCategory } from '../../types';
 import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
@@ -12,6 +12,8 @@ import {
   Loader2,
   RefreshCw,
   Database,
+  Upload,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 export const AdminCategoriesPage: React.FC = () => {
@@ -30,6 +32,7 @@ export const AdminCategoriesPage: React.FC = () => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Delete modal state
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -60,8 +63,56 @@ export const AdminCategoriesPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  // Image Upload handler with client-side canvas compression
+  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setFormError('Please select a valid image file (PNG, JPG, WebP)');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_DIM = 1200;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > MAX_DIM) {
+            height = Math.round((height * MAX_DIM) / width);
+            width = MAX_DIM;
+          }
+        } else {
+          if (height > MAX_DIM) {
+            width = Math.round((width * MAX_DIM) / height);
+            height = MAX_DIM;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          setImage(compressedDataUrl);
+          setFormError(null);
+        }
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return; // Prevent duplicate submission
+
     if (!nameEn.trim() || !nameAm.trim()) {
       setFormError('Both English and Amharic names are required.');
       return;
@@ -94,8 +145,10 @@ export const AdminCategoriesPage: React.FC = () => {
         });
       }
       setIsModalOpen(false);
+      // Auto-refresh to ensure full synchronicity across components
+      refreshData();
     } catch (err: any) {
-      setFormError(err.message || 'Failed to save category');
+      setFormError(err.message || 'Failed to save category. Please check your connection and try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -304,17 +357,67 @@ export const AdminCategoriesPage: React.FC = () => {
                 />
               </div>
 
+              {/* Category Image Upload & Preview */}
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">
-                  Category Banner Image URL
+                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                  Category Banner Image (Upload from phone/computer or use image URL)
                 </label>
-                <input
-                  type="url"
-                  value={image}
-                  onChange={(e) => setImage(e.target.value)}
-                  placeholder="https://images.unsplash.com/..."
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs sm:text-sm bg-stone-50 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
+
+                <div className="flex flex-col sm:flex-row items-center gap-3">
+                  {/* Image Preview Box */}
+                  <div className="w-24 h-24 rounded-2xl border-2 border-dashed border-stone-300 overflow-hidden flex items-center justify-center bg-stone-50 shrink-0 relative group">
+                    {image ? (
+                      <>
+                        <img src={image} alt="Preview" className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setImage('')}
+                          className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[11px] font-bold gap-1 cursor-pointer"
+                          title="Remove image"
+                        >
+                          <Trash2 className="w-4 h-4 text-red-400" />
+                          <span>Remove</span>
+                        </button>
+                      </>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-stone-400 gap-1 p-2 text-center">
+                        <ImageIcon className="w-6 h-6 text-stone-300" />
+                        <span className="text-[10px] leading-tight">No image</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Upload Buttons & URL Input */}
+                  <div className="flex-1 space-y-2 w-full">
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleImageFileChange}
+                      accept="image/*"
+                      className="hidden"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold border border-stone-200 transition-all cursor-pointer w-full justify-center sm:justify-start"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-stone-600" />
+                      <span>Upload Image from Device</span>
+                    </button>
+
+                    <input
+                      type="url"
+                      value={image.startsWith('data:') ? '' : image}
+                      onChange={(e) => setImage(e.target.value)}
+                      placeholder="Or paste an image web link (http://...)"
+                      className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs sm:text-sm bg-stone-50 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-stone-400 mt-1.5">
+                  Mobile uploads are automatically compressed for high performance without reducing quality.
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -352,6 +455,7 @@ export const AdminCategoriesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
+                  disabled={isSubmitting}
                   className="px-4 py-2 rounded-xl border border-stone-200 text-xs font-bold text-stone-700 hover:bg-stone-100"
                 >
                   Cancel
@@ -359,10 +463,10 @@ export const AdminCategoriesPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition-all"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow-sm transition-all"
                 >
                   {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                  <span>{editingCategory ? 'Save Changes' : 'Create Category'}</span>
+                  <span>{isSubmitting ? 'Saving...' : editingCategory ? 'Save Changes' : 'Create Category'}</span>
                 </button>
               </div>
             </form>

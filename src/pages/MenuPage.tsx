@@ -605,15 +605,26 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 </div>
 
                 {/* Items Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
-                  {items.map((item) => (
-                    <MenuItemCard
-                      key={item.id}
-                      item={item}
-                      category={cat}
-                    />
-                  ))}
-                </div>
+                {items.length === 0 ? (
+                  <div className="text-center py-8 px-4 bg-stone-50 rounded-2xl border border-dashed border-stone-200">
+                    <p className="text-xs sm:text-sm text-stone-500 font-medium">
+                      New items coming soon to this category.
+                    </p>
+                    <p className="text-[11px] text-stone-400 mt-0.5">
+                      በዚህ ምድብ ውስጥ ያሉ ምግቦች በቅርቡ ይጨመራሉ።
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
+                    {items.map((item) => (
+                      <MenuItemCard
+                        key={item.id}
+                        item={item}
+                        category={cat}
+                      />
+                    ))}
+                  </div>
+                )}
               </section>
             );
           })}
