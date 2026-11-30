@@ -33,6 +33,7 @@ function AppContent() {
 
   const isAdminRoute = location.pathname.startsWith('/admin');
   const isHomePage = location.pathname === '/';
+  const isAboutPage = location.pathname === '/about';
   const isMenuPage = location.pathname === '/menu' || location.pathname.startsWith('/category');
   const isBranchesPage = location.pathname === '/branches';
   const isQRCodePage = location.pathname === '/qrcode' || location.pathname === '/qr';
@@ -85,6 +86,8 @@ function AppContent() {
             ? ''
             : isHomePage
             ? 'pb-20 sm:pb-16 md:pb-0 bg-emerald-950'
+            : isAboutPage
+            ? 'md:pb-0'
             : 'pb-20 sm:pb-16 md:pb-0'
         }`}
       >

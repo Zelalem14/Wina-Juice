@@ -12,7 +12,7 @@ export const Footer: React.FC = () => {
   }
 
   return (
-    <footer className="bg-stone-900 text-stone-300 pt-10 sm:pt-12 pb-6 sm:pb-8 px-4 border-t border-stone-800">
+    <footer className="bg-stone-900 text-stone-300 pt-10 sm:pt-12 pb-24 sm:pb-20 md:pb-8 px-4 border-t border-stone-800 relative z-10">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 mb-8 sm:mb-10">
           {/* Brand Info */}
@@ -85,23 +85,23 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
+        <div className="pt-8 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 text-center sm:text-left">
           <div>
             © {new Date().getFullYear()} Wina Juice (ዊና ጁስ). All rights reserved.
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 sm:gap-3 sm:pr-16">
             <div className="flex items-center gap-1">
               <span>Built with</span>
               <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
               <span>for Wina Juice Customers across Addis Ababa</span>
             </div>
-            <span className="text-stone-700">•</span>
+            <span className="text-stone-700 hidden sm:inline">•</span>
             <Link
               to="/admin/login"
-              className="text-stone-500 hover:text-stone-300 transition-colors"
+              className="py-1.5 px-3 sm:py-0 sm:px-0 rounded-lg sm:rounded-none bg-stone-800/90 sm:bg-transparent border border-stone-700/70 sm:border-0 font-medium sm:font-normal text-stone-300 sm:text-stone-500 hover:text-white sm:hover:text-stone-300 transition-colors inline-flex items-center gap-1.5 active:scale-95 sm:active:scale-100"
               title="Admin Management Portal"
             >
-              Admin Portal
+              <span>Admin Portal</span>
             </Link>
           </div>
         </div>

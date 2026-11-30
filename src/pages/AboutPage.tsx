@@ -15,7 +15,7 @@ export const AboutPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#fbfbf9] text-stone-800 -mb-16 md:mb-0">
+    <div className="min-h-screen bg-[#fbfbf9] text-stone-800">
       {/* 1. HERO HEADER */}
       <section className="bg-gradient-to-b from-emerald-950 via-emerald-900 to-emerald-950 text-white py-10 sm:py-16 px-4 relative overflow-hidden">
         {/* Ambient Glows */}
