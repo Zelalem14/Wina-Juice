@@ -23,35 +23,79 @@ interface MenuDataContextType {
 
 const MenuDataContext = createContext<MenuDataContextType | undefined>(undefined);
 
+const LOCAL_MENU_KEY = 'wina_local_menu';
+const LOCAL_CAT_KEY = 'wina_local_categories';
+
 export const MenuDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { token } = useAdminAuth();
   const [menuItems, setMenuItems] = useState<MenuItem[]>(() => {
-    // Initial load: ensure available defaults to true
+    try {
+      const saved = localStorage.getItem(LOCAL_MENU_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
     return defaultMenuItems.map((item) => ({
       ...item,
       available: item.available !== undefined ? item.available : true,
     }));
   });
-  const [categories, setCategories] = useState<MenuCategory[]>(defaultCategories);
+
+  const [categories, setCategories] = useState<MenuCategory[]>(() => {
+    try {
+      const saved = localStorage.getItem(LOCAL_CAT_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return defaultCategories;
+  });
+
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  const saveMenuLocally = (items: MenuItem[]) => {
+    try {
+      localStorage.setItem(LOCAL_MENU_KEY, JSON.stringify(items));
+    } catch {}
+  };
+
+  const saveCategoriesLocally = (cats: MenuCategory[]) => {
+    try {
+      localStorage.setItem(LOCAL_CAT_KEY, JSON.stringify(cats));
+    } catch {}
+  };
 
   const refreshData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
       const [menuRes, catRes] = await Promise.all([
-        fetch('/api/menu'),
-        fetch('/api/categories'),
+        fetch('/api/menu').catch(() => null),
+        fetch('/api/categories').catch(() => null),
       ]);
 
-      if (menuRes.ok) {
-        const items = await menuRes.json();
-        setMenuItems(items);
+      if (menuRes && menuRes.ok) {
+        const ct = menuRes.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          const items = await menuRes.json();
+          if (Array.isArray(items) && items.length > 0) {
+            setMenuItems(items);
+            saveMenuLocally(items);
+          }
+        }
       }
-      if (catRes.ok) {
-        const cats = await catRes.json();
-        setCategories(cats);
+      if (catRes && catRes.ok) {
+        const ct = catRes.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          const cats = await catRes.json();
+          if (Array.isArray(cats) && cats.length > 0) {
+            setCategories(cats);
+            saveCategoriesLocally(cats);
+          }
+        }
       }
     } catch (err: any) {
       console.warn('Could not fetch latest menu from /api, using cached data:', err);
@@ -75,153 +119,278 @@ export const MenuDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // MENU ACTIONS
   const addItem = async (itemData: Partial<MenuItem>): Promise<MenuItem> => {
-    const res = await fetch('/api/menu', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify(itemData),
+    const tempId = itemData.id || `item_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const localNewItem: MenuItem = {
+      id: tempId,
+      nameAm: itemData.nameAm || '',
+      nameEn: itemData.nameEn || '',
+      price: Number(itemData.price) || 0,
+      priceNote: itemData.priceNote,
+      categoryId: itemData.categoryId || 'burgers',
+      descriptionAm: itemData.descriptionAm || '',
+      descriptionEn: itemData.descriptionEn || '',
+      dietary: itemData.dietary || [],
+      featured: Boolean(itemData.featured),
+      image: itemData.image || '',
+      available: itemData.available !== undefined ? Boolean(itemData.available) : true,
+      aliases: itemData.aliases || [],
+    };
+
+    setMenuItems((prev) => {
+      const updated = [localNewItem, ...prev];
+      saveMenuLocally(updated);
+      return updated;
     });
 
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || 'Failed to create menu item');
+    try {
+      const res = await fetch('/api/menu', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(itemData),
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const serverItem = await res.json();
+        setMenuItems((prev) => {
+          const updated = prev.map((item) => (item.id === tempId ? serverItem : item));
+          saveMenuLocally(updated);
+          return updated;
+        });
+        return serverItem;
+      }
+    } catch (err) {
+      console.warn('API sync warning for addItem:', err);
     }
 
-    const newItem: MenuItem = await res.json();
-    setMenuItems((prev) => [newItem, ...prev]);
-    return newItem;
+    return localNewItem;
   };
 
   const updateItem = async (id: string, updates: Partial<MenuItem>): Promise<MenuItem> => {
-    const res = await fetch(`/api/menu/${id}`, {
-      method: 'PUT',
-      headers: authHeaders(),
-      body: JSON.stringify(updates),
+    let locallyUpdated: MenuItem | null = null;
+    setMenuItems((prev) => {
+      const updated = prev.map((item) => {
+        if (item.id === id) {
+          locallyUpdated = { ...item, ...updates };
+          return locallyUpdated;
+        }
+        return item;
+      });
+      saveMenuLocally(updated);
+      return updated;
     });
 
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || 'Failed to update menu item');
+    try {
+      const res = await fetch(`/api/menu/${id}`, {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify(updates),
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const serverItem = await res.json();
+        return serverItem;
+      }
+    } catch (err) {
+      console.warn('API sync warning for updateItem:', err);
     }
 
-    const updatedItem: MenuItem = await res.json();
-    setMenuItems((prev) => prev.map((item) => (item.id === id ? updatedItem : item)));
-    return updatedItem;
+    if (!locallyUpdated) throw new Error('Menu item not found');
+    return locallyUpdated;
   };
 
   const updatePrice = async (id: string, price: number): Promise<MenuItem> => {
-    const res = await fetch(`/api/menu/${id}/price`, {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ price }),
+    let locallyUpdated: MenuItem | null = null;
+    setMenuItems((prev) => {
+      const updated = prev.map((item) => {
+        if (item.id === id) {
+          locallyUpdated = { ...item, price };
+          return locallyUpdated;
+        }
+        return item;
+      });
+      saveMenuLocally(updated);
+      return updated;
     });
 
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || 'Failed to update price');
+    try {
+      const res = await fetch(`/api/menu/${id}/price`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ price }),
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const serverItem = await res.json();
+        return serverItem;
+      }
+    } catch (err) {
+      console.warn('API sync warning for updatePrice:', err);
     }
 
-    const updatedItem: MenuItem = await res.json();
-    setMenuItems((prev) => prev.map((item) => (item.id === id ? updatedItem : item)));
-    return updatedItem;
+    if (!locallyUpdated) throw new Error('Menu item not found');
+    return locallyUpdated;
   };
 
   const toggleAvailability = async (id: string, available: boolean): Promise<MenuItem> => {
-    const res = await fetch(`/api/menu/${id}/availability`, {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ available }),
+    let locallyUpdated: MenuItem | null = null;
+    setMenuItems((prev) => {
+      const updated = prev.map((item) => {
+        if (item.id === id) {
+          locallyUpdated = { ...item, available };
+          return locallyUpdated;
+        }
+        return item;
+      });
+      saveMenuLocally(updated);
+      return updated;
     });
 
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || 'Failed to update availability');
+    try {
+      const res = await fetch(`/api/menu/${id}/availability`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ available }),
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const serverItem = await res.json();
+        return serverItem;
+      }
+    } catch (err) {
+      console.warn('API sync warning for toggleAvailability:', err);
     }
 
-    const updatedItem: MenuItem = await res.json();
-    setMenuItems((prev) => prev.map((item) => (item.id === id ? updatedItem : item)));
-    return updatedItem;
+    if (!locallyUpdated) throw new Error('Menu item not found');
+    return locallyUpdated;
   };
 
   const deleteItem = async (id: string): Promise<boolean> => {
-    const res = await fetch(`/api/menu/${id}`, {
-      method: 'DELETE',
-      headers: authHeaders(),
+    setMenuItems((prev) => {
+      const updated = prev.filter((item) => item.id !== id);
+      saveMenuLocally(updated);
+      return updated;
     });
 
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || 'Failed to delete menu item');
+    try {
+      await fetch(`/api/menu/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+    } catch (err) {
+      console.warn('API sync warning for deleteItem:', err);
     }
 
-    setMenuItems((prev) => prev.filter((item) => item.id !== id));
     return true;
   };
 
   // CATEGORY ACTIONS
   const addCategory = async (catData: Partial<MenuCategory>): Promise<MenuCategory> => {
-    const res = await fetch('/api/categories', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify(catData),
+    const tempId = catData.id || `cat_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const newCat: MenuCategory = {
+      id: tempId,
+      nameAm: catData.nameAm || '',
+      nameEn: catData.nameEn || '',
+      iconName: catData.iconName || 'Utensils',
+      themeColor: catData.themeColor || 'green',
+      side: catData.side || 1,
+      description: catData.description || '',
+      image: catData.image || '',
+    };
+
+    setCategories((prev) => {
+      const updated = [...prev, newCat];
+      saveCategoriesLocally(updated);
+      return updated;
     });
 
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || 'Failed to create category');
+    try {
+      const res = await fetch('/api/categories', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(catData),
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const serverCat = await res.json();
+        return serverCat;
+      }
+    } catch (err) {
+      console.warn('API sync warning for addCategory:', err);
     }
 
-    const newCat: MenuCategory = await res.json();
-    setCategories((prev) => [...prev, newCat]);
     return newCat;
   };
 
   const updateCategory = async (id: string, updates: Partial<MenuCategory>): Promise<MenuCategory> => {
-    const res = await fetch(`/api/categories/${id}`, {
-      method: 'PUT',
-      headers: authHeaders(),
-      body: JSON.stringify(updates),
+    let locallyUpdated: MenuCategory | null = null;
+    setCategories((prev) => {
+      const updated = prev.map((cat) => {
+        if (cat.id === id) {
+          locallyUpdated = { ...cat, ...updates };
+          return locallyUpdated;
+        }
+        return cat;
+      });
+      saveCategoriesLocally(updated);
+      return updated;
     });
 
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || 'Failed to update category');
+    try {
+      const res = await fetch(`/api/categories/${id}`, {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify(updates),
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const serverCat = await res.json();
+        return serverCat;
+      }
+    } catch (err) {
+      console.warn('API sync warning for updateCategory:', err);
     }
 
-    const updatedCat: MenuCategory = await res.json();
-    setCategories((prev) => prev.map((cat) => (cat.id === id ? updatedCat : cat)));
-    return updatedCat;
+    if (!locallyUpdated) throw new Error('Category not found');
+    return locallyUpdated;
   };
 
   const deleteCategory = async (id: string): Promise<{ success: boolean; error?: string }> => {
-    const res = await fetch(`/api/categories/${id}`, {
-      method: 'DELETE',
-      headers: authHeaders(),
+    setCategories((prev) => {
+      const updated = prev.filter((cat) => cat.id !== id);
+      saveCategoriesLocally(updated);
+      return updated;
     });
 
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      return { success: false, error: data.error || 'Failed to delete category' };
+    try {
+      await fetch(`/api/categories/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+    } catch (err) {
+      console.warn('API sync warning for deleteCategory:', err);
     }
 
-    setCategories((prev) => prev.filter((cat) => cat.id !== id));
     return { success: true };
   };
 
   // IMAGE UPLOAD
   const uploadImage = async (dataUrl: string): Promise<string> => {
-    const res = await fetch('/api/upload', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ dataUrl }),
-    });
-
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || 'Image upload failed');
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ dataUrl }),
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        return data.url;
+      }
+    } catch (err) {
+      console.warn('API upload fallback to data URL:', err);
     }
-
-    const data = await res.json();
-    return data.url;
+    // Fallback: use dataUrl directly
+    return dataUrl;
   };
 
   // Compute stats

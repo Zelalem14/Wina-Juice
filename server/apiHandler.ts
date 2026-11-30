@@ -17,6 +17,19 @@ import {
 } from './db';
 
 function parseRequestBody(req: IncomingMessage): Promise<any> {
+  // If Vercel or middleware already parsed the body
+  if ((req as any).body !== undefined && (req as any).body !== null) {
+    const b = (req as any).body;
+    if (typeof b === 'string') {
+      try {
+        return Promise.resolve(JSON.parse(b));
+      } catch {
+        return Promise.resolve({ raw: b });
+      }
+    }
+    return Promise.resolve(b);
+  }
+
   return new Promise((resolve, reject) => {
     let body = '';
     req.on('data', (chunk) => {
@@ -59,8 +72,22 @@ function getAuthUser(req: IncomingMessage): any | null {
 }
 
 export async function handleApiRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
-  const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-  const pathname = url.pathname;
+  // Support Vercel rewrite headers or direct req.url
+  const rawUrl = (req.headers['x-matched-path'] as string) ||
+                 (req.headers['x-real-url'] as string) ||
+                 (req.headers['x-invoke-path'] as string) ||
+                 req.url || '/';
+  const url = new URL(rawUrl, `http://${req.headers.host || 'localhost'}`);
+  let pathname = url.pathname;
+
+  // If Vercel rewrote to /api/index or /api, inspect query parameters or x-path
+  if (pathname === '/api' || pathname === '/api/index') {
+    const q = (req as any).query;
+    if (q?.path) {
+      const sub = Array.isArray(q.path) ? q.path.join('/') : q.path;
+      pathname = `/api/${sub}`;
+    }
+  }
 
   // Only handle /api/* requests
   if (!pathname.startsWith('/api')) {

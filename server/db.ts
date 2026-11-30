@@ -3,11 +3,20 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import type { MenuItem, MenuCategory, DashboardStats } from '../src/types';
+import { menuItems as defaultMenuItems, categories as defaultCategories } from '../src/data/menuData';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const projectRoot = path.resolve(__dirname, '..');
-const dataDir = path.join(projectRoot, 'data');
+let projectRoot = process.cwd();
+try {
+  if (typeof import.meta !== 'undefined' && import.meta.url) {
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = path.dirname(__filename);
+    projectRoot = path.resolve(__dirname, '..');
+  }
+} catch {}
+
+const isVercel = Boolean(process.env.VERCEL);
+const dataDir = isVercel ? '/tmp/wina_data' : path.join(projectRoot, 'data');
+const fallbackDataDir = path.join(process.cwd(), 'data');
 
 const menuFile = path.join(dataDir, 'menu.json');
 const categoriesFile = path.join(dataDir, 'categories.json');
@@ -32,15 +41,27 @@ function ensureDataDirectory() {
 function loadMenu(): MenuItem[] {
   if (menuCache) return menuCache;
   try {
+    // Check primary location
     if (fs.existsSync(menuFile)) {
       const data = fs.readFileSync(menuFile, 'utf8');
+      menuCache = JSON.parse(data);
+      return menuCache!;
+    }
+    // Check fallback location (e.g. repo data/ directory)
+    const fallbackMenu = path.join(fallbackDataDir, 'menu.json');
+    if (fs.existsSync(fallbackMenu)) {
+      const data = fs.readFileSync(fallbackMenu, 'utf8');
       menuCache = JSON.parse(data);
       return menuCache!;
     }
   } catch (err) {
     console.error('Error reading menu.json:', err);
   }
-  menuCache = [];
+  // Safe default fallback
+  menuCache = defaultMenuItems.map((item) => ({
+    ...item,
+    available: item.available !== undefined ? item.available : true,
+  }));
   return menuCache;
 }
 
@@ -52,22 +73,30 @@ function saveMenu(items: MenuItem[]) {
     fs.writeFileSync(tempFile, JSON.stringify(items, null, 2), 'utf8');
     fs.renameSync(tempFile, menuFile);
   } catch (err) {
-    console.error('Error writing menu.json:', err);
+    console.warn('Could not write menu to disk (read-only filesystem or serverless), cached in memory:', err);
   }
 }
 
 function loadCategories(): MenuCategory[] {
   if (categoriesCache) return categoriesCache;
   try {
+    // Check primary location
     if (fs.existsSync(categoriesFile)) {
       const data = fs.readFileSync(categoriesFile, 'utf8');
+      categoriesCache = JSON.parse(data);
+      return categoriesCache!;
+    }
+    // Check fallback location
+    const fallbackCat = path.join(fallbackDataDir, 'categories.json');
+    if (fs.existsSync(fallbackCat)) {
+      const data = fs.readFileSync(fallbackCat, 'utf8');
       categoriesCache = JSON.parse(data);
       return categoriesCache!;
     }
   } catch (err) {
     console.error('Error reading categories.json:', err);
   }
-  categoriesCache = [];
+  categoriesCache = defaultCategories;
   return categoriesCache;
 }
 
@@ -79,7 +108,7 @@ function saveCategories(categories: MenuCategory[]) {
     fs.writeFileSync(tempFile, JSON.stringify(categories, null, 2), 'utf8');
     fs.renameSync(tempFile, categoriesFile);
   } catch (err) {
-    console.error('Error writing categories.json:', err);
+    console.warn('Could not write categories to disk, cached in memory:', err);
   }
 }
 
