@@ -94,17 +94,17 @@ export const HomePage: React.FC = () => {
             variants={badgeVariants}
             whileHover={{ scale: 1.025, y: -1 }}
             transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-            className="inline-flex items-center gap-2.5 sm:gap-3 md:gap-3.5 p-1.5 sm:p-2 md:p-2 pr-3.5 sm:pr-5 md:pr-5 rounded-2xl md:rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 mb-1.5 sm:mb-2.5 md:mb-3 shadow-lg transition-colors hover:bg-white/15 cursor-default"
+            className="inline-flex items-center gap-2.5 sm:gap-3 md:gap-3.5 p-1.5 sm:p-2 md:p-2 pr-4 sm:pr-5 md:pr-5 rounded-2xl md:rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 mb-1.5 sm:mb-2.5 md:mb-3 shadow-lg transition-colors hover:bg-white/15 cursor-default"
           >
-            <div className="w-9 h-9 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-xl sm:rounded-2xl bg-white p-1 md:p-1.5 shadow-md shrink-0 flex items-center justify-center overflow-hidden transition-transform duration-300 hover:rotate-2">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-xl sm:rounded-2xl bg-white p-1 md:p-1.5 shadow-md shrink-0 flex items-center justify-center overflow-hidden transition-transform duration-300 hover:rotate-2">
               <img
                 src="/wina-logo.png"
                 alt="Wina Juice Logo"
                 className="w-full h-full object-contain"
               />
             </div>
-            <div className="text-base sm:text-xl md:text-2xl font-extrabold text-white font-serif tracking-tight leading-tight">
-              Wina Juice <span className="text-emerald-300 font-sans text-sm sm:text-base md:text-lg font-bold ml-1.5">ዊና ጁስ</span>
+            <div className="text-lg sm:text-xl md:text-2xl font-extrabold text-white font-serif tracking-tight leading-tight">
+              Wina Juice <span className="text-emerald-300 font-sans text-base sm:text-base md:text-lg font-bold ml-1.5">ዊና ጁስ</span>
             </div>
           </motion.div>
 
