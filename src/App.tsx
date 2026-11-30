@@ -12,6 +12,14 @@ import { BranchesPage } from './pages/BranchesPage';
 import { CategoryPage } from './pages/CategoryPage';
 import { QRCodePage } from './pages/QRCodePage';
 import { LanguageProvider } from './context/LanguageContext';
+import { AdminAuthProvider } from './context/AdminAuthContext';
+import { MenuDataProvider } from './context/MenuDataContext';
+import { ProtectedRoute } from './components/admin/ProtectedRoute';
+import { AdminLayout } from './components/admin/AdminLayout';
+import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminMenuPage } from './pages/admin/AdminMenuPage';
+import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
 import { branchContacts } from './data/menuData';
 import { ArrowUp } from 'lucide-react';
 
@@ -23,6 +31,7 @@ function AppContent() {
   const [menuSearchQuery, setMenuSearchQuery] = useState('');
   const location = useLocation();
 
+  const isAdminRoute = location.pathname.startsWith('/admin');
   const isHomePage = location.pathname === '/';
   const isMenuPage = location.pathname === '/menu' || location.pathname.startsWith('/category');
   const isBranchesPage = location.pathname === '/branches';
@@ -48,19 +57,37 @@ function AppContent() {
   };
 
   return (
-    <div className={`min-h-screen flex flex-col text-stone-800 ${isHomePage ? 'bg-emerald-950' : 'bg-[#fbfbf9]'}`}>
-      {/* Main Top Navbar (Call button on top remains functional) */}
-      <Navbar
-        onOpenQRCode={() => setIsQRModalOpen(true)}
-        selectedBranch={selectedBranch}
-        setSelectedBranch={setSelectedBranch}
-        onOpenCallModal={() => setIsCallModalOpen(true)}
-        searchQuery={menuSearchQuery}
-        setSearchQuery={setMenuSearchQuery}
-      />
+    <div
+      className={`min-h-screen flex flex-col text-stone-800 ${
+        isAdminRoute
+          ? 'bg-stone-50'
+          : isHomePage
+          ? 'bg-emerald-950'
+          : 'bg-[#fbfbf9]'
+      }`}
+    >
+      {/* Main Top Navbar (Hidden on Admin routes) */}
+      {!isAdminRoute && (
+        <Navbar
+          onOpenQRCode={() => setIsQRModalOpen(true)}
+          selectedBranch={selectedBranch}
+          setSelectedBranch={setSelectedBranch}
+          onOpenCallModal={() => setIsCallModalOpen(true)}
+          searchQuery={menuSearchQuery}
+          setSearchQuery={setMenuSearchQuery}
+        />
+      )}
 
-      {/* Page Routing (pb-20 on mobile for bottom navigation bar clearance) */}
-      <main className={`flex-1 flex flex-col ${isHomePage ? 'pb-20 sm:pb-16 md:pb-0 bg-emerald-950' : 'pb-20 sm:pb-16 md:pb-0'}`}>
+      {/* Page Routing */}
+      <main
+        className={`flex-1 flex flex-col ${
+          isAdminRoute
+            ? ''
+            : isHomePage
+            ? 'pb-20 sm:pb-16 md:pb-0 bg-emerald-950'
+            : 'pb-20 sm:pb-16 md:pb-0'
+        }`}
+      >
         <Routes>
           {/* Home Page (Short, clean, focused hero section) */}
           <Route path="/" element={<HomePage />} />
@@ -89,31 +116,50 @@ function AppContent() {
           <Route path="/qrcode" element={<QRCodePage />} />
           <Route path="/qr" element={<QRCodePage />} />
 
+          {/* Admin Routes */}
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<AdminDashboardPage />} />
+            <Route path="menu" element={<AdminMenuPage />} />
+            <Route path="categories" element={<AdminCategoriesPage />} />
+          </Route>
+
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
 
       {/* Footer (Rendered on About page only, keeping Home, Menu, Branches & QR Code short & focused) */}
-      {!isHomePage && !isMenuPage && !isBranchesPage && !isQRCodePage && <Footer />}
+      {!isAdminRoute && !isHomePage && !isMenuPage && !isBranchesPage && !isQRCodePage && <Footer />}
 
-      {/* Mobile Sticky Bottom Navigation Bar (md:hidden) */}
-      <MobileBottomNav />
+      {/* Mobile Sticky Bottom Navigation Bar (md:hidden, hidden on admin) */}
+      {!isAdminRoute && <MobileBottomNav />}
 
       {/* Direct Branch Call Modal / Bottom Sheet */}
-      <CallBranchModal
-        isOpen={isCallModalOpen}
-        onClose={() => setIsCallModalOpen(false)}
-      />
+      {!isAdminRoute && (
+        <CallBranchModal
+          isOpen={isCallModalOpen}
+          onClose={() => setIsCallModalOpen(false)}
+        />
+      )}
 
       {/* QR Code & Printable Table Card Modal */}
-      <QRCodeModal
-        isOpen={isQRModalOpen}
-        onClose={() => setIsQRModalOpen(false)}
-      />
+      {!isAdminRoute && (
+        <QRCodeModal
+          isOpen={isQRModalOpen}
+          onClose={() => setIsQRModalOpen(false)}
+        />
+      )}
 
       {/* Back to Top Floating Button (Visible only after scrolling down on non-home pages) */}
-      {showScrollTop && !isHomePage && (
+      {showScrollTop && !isHomePage && !isAdminRoute && (
         <button
           onClick={scrollToTop}
           className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 p-2.5 sm:p-3 rounded-full bg-emerald-700 text-white shadow-xl hover:bg-emerald-800 transition-all hover:-translate-y-1 z-30"
@@ -130,9 +176,13 @@ function AppContent() {
 export function App() {
   return (
     <LanguageProvider>
-      <BrowserRouter>
-        <AppContent />
-      </BrowserRouter>
+      <AdminAuthProvider>
+        <MenuDataProvider>
+          <BrowserRouter>
+            <AppContent />
+          </BrowserRouter>
+        </MenuDataProvider>
+      </AdminAuthProvider>
     </LanguageProvider>
   );
 }

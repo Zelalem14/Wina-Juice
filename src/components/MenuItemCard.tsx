@@ -24,10 +24,13 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({ item, category }) =>
 
   const isFasting = item.dietary?.includes('fasting');
   const isFish = item.dietary?.includes('fish');
+  const isUnavailable = item.available === false;
 
   return (
     <div
-      className={`bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border-2 ${cardBorderClass} shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group`}
+      className={`rounded-2xl sm:rounded-3xl p-4 sm:p-6 border-2 ${cardBorderClass} shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group ${
+        isUnavailable ? 'opacity-70 bg-stone-100/60' : 'bg-white'
+      }`}
     >
       <div>
         {/* Top Header: Title, Special Badge, Price */}
@@ -42,6 +45,11 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({ item, category }) =>
                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
                   <Sparkles className="w-2.5 h-2.5 text-amber-600" />
                   Special
+                </span>
+              )}
+              {isUnavailable && (
+                <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800 border border-red-200">
+                  ጊዜያዊ ያለቀ / Unavailable
                 </span>
               )}
             </div>

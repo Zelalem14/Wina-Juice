@@ -89,10 +89,20 @@ export const Footer: React.FC = () => {
           <div>
             © {new Date().getFullYear()} Wina Juice (ዊና ጁስ). All rights reserved.
           </div>
-          <div className="flex items-center gap-1">
-            <span>Built with</span>
-            <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
-            <span>for Wina Juice Customers across Addis Ababa</span>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
+              <span>Built with</span>
+              <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
+              <span>for Wina Juice Customers across Addis Ababa</span>
+            </div>
+            <span className="text-stone-700">•</span>
+            <Link
+              to="/admin/login"
+              className="text-stone-500 hover:text-stone-300 transition-colors"
+              title="Admin Management Portal"
+            >
+              Admin Portal
+            </Link>
           </div>
         </div>
       </div>

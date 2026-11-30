@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { categories, menuItems, extraItems, takeAwayItems } from '../data/menuData';
+import { extraItems, takeAwayItems } from '../data/menuData';
+import { useMenuData } from '../context/MenuDataContext';
 import { MenuItemCard } from '../components/MenuItemCard';
 import { itemMatchesSearch } from '../utils/searchUtils';
 import {
@@ -33,6 +34,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
   searchQuery: externalSearchQuery,
   setSearchQuery: externalSetSearchQuery,
 }) => {
+  const { menuItems, categories } = useMenuData();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = searchParams.get('category');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(initialCategory || null);

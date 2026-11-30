@@ -10,6 +10,8 @@ export interface MenuItem {
   ingredientsAm?: string[];
   dietary?: ('fasting' | 'vegetarian' | 'chicken' | 'beef' | 'fish' | 'juice' | 'kids')[];
   featured?: boolean;
+  image?: string;
+  available?: boolean;
   aliases?: string[];
 }
 
@@ -47,4 +49,22 @@ export interface ExtraItem {
   nameEn: string;
   price: number;
   aliases?: string[];
+}
+
+export interface AdminUser {
+  id: string;
+  username: string;
+  role: 'admin';
+}
+
+export interface AuthResponse {
+  token: string;
+  user: AdminUser;
+}
+
+export interface DashboardStats {
+  totalItems: number;
+  totalCategories: number;
+  availableItems: number;
+  unavailableItems: number;
 }

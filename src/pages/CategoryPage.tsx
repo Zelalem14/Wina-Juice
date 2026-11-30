@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { categories, menuItems, extraItems, takeAwayItems } from '../data/menuData';
+import { extraItems, takeAwayItems } from '../data/menuData';
+import { useMenuData } from '../context/MenuDataContext';
 import { MenuItemCard } from '../components/MenuItemCard';
 import { itemMatchesSearch } from '../utils/searchUtils';
 import {
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 
 export const CategoryPage: React.FC = () => {
+  const { menuItems, categories } = useMenuData();
   const { categoryId } = useParams<{ categoryId: string }>();
   const navigate = useNavigate();
   const [inCategorySearch, setInCategorySearch] = useState('');
