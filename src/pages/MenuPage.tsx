@@ -442,7 +442,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
         )}
 
         {/* Categories Loop */}
-        <div className="space-y-16">
+        <div className="space-y-10 sm:space-y-12">
           {activeCategories.map((cat) => {
             if (cat.id === 'extra-takeaway') {
               // If searching and neither extraItems nor takeAwayItems match, hide this category entirely
@@ -576,7 +576,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
             return (
               <section key={cat.id} id={cat.id} className="scroll-mt-44 sm:scroll-mt-48 lg:scroll-mt-52">
                 {/* Category Header Banner */}
-                <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-4 border-b border-stone-200">
+                <div className="flex flex-wrap items-end justify-between gap-3 mb-4 sm:mb-5 pb-3 border-b border-stone-200">
                   <div>
                     <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 mb-1">
                       {getCategoryIcon(cat.iconName)}
@@ -615,7 +615,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
                     {items.map((item) => (
                       <MenuItemCard
                         key={item.id}

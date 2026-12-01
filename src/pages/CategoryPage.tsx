@@ -145,7 +145,7 @@ export const CategoryPage: React.FC = () => {
         {!isExtraTakeaway && (
           <>
             {categoryItems.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
                 {categoryItems.map((item) => (
                   <MenuItemCard
                     key={item.id}
