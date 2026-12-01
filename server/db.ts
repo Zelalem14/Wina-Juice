@@ -2,8 +2,18 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import type { MenuItem, MenuCategory, DashboardStats } from '../src/types';
-import { menuItems as defaultMenuItems, categories as defaultCategories } from '../src/data/menuData';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { MenuItem, MenuCategory, DashboardStats } from '../src/types.js';
+import { menuItems as defaultMenuItems, categories as defaultCategories } from '../src/data/menuData.js';
+
+export class ApiError extends Error {
+  statusCode: number;
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+    this.name = 'ApiError';
+  }
+}
 
 let projectRoot = process.cwd();
 try {
@@ -24,7 +34,115 @@ const adminFile = path.join(dataDir, 'admin.json');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'wina_juice_production_secret_key_2026_super_secure';
 
-// In-memory cache for fast reads and serverless fallback
+const DEFAULT_CATEGORY_IMAGE =
+  'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80';
+
+// ==============================================================================
+// CACHED CLOUD DATABASE CLIENT (VERCEL SERVERLESS COMPATIBLE)
+// ==============================================================================
+const globalForDb = globalThis as unknown as {
+  __winaSupabase?: SupabaseClient | null;
+  __winaSupabaseUrl?: string;
+};
+
+function getSupabaseClient(): SupabaseClient | null {
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const key = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+
+  if (!url || !key || url.includes('placeholder') || url.includes('your-project')) {
+    return null;
+  }
+
+  if (globalForDb.__winaSupabase && globalForDb.__winaSupabaseUrl === url) {
+    return globalForDb.__winaSupabase;
+  }
+
+  const client = createClient(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+
+  globalForDb.__winaSupabase = client;
+  globalForDb.__winaSupabaseUrl = url;
+  return client;
+}
+
+function mapDbRowToMenuItem(row: any): MenuItem {
+  return {
+    id: row.id,
+    nameAm: row.name_am || '',
+    nameEn: row.name_en || '',
+    price: Number(row.price) || 0,
+    priceNote: row.price_note || undefined,
+    categoryId: row.category_id || 'burgers',
+    descriptionAm: row.description_am || '',
+    descriptionEn: row.description_en || '',
+    ingredientsAm: Array.isArray(row.ingredients_am) ? row.ingredients_am : [],
+    dietary: Array.isArray(row.dietary) ? row.dietary : [],
+    featured: Boolean(row.featured),
+    image: row.image || '',
+    available: row.available !== undefined ? Boolean(row.available) : true,
+    aliases: Array.isArray(row.aliases) ? row.aliases : [],
+  };
+}
+
+function mapMenuItemToDbRow(item: Partial<MenuItem>): Record<string, any> {
+  const row: Record<string, any> = {};
+  if (item.id !== undefined) row.id = item.id;
+  if (item.nameAm !== undefined) row.name_am = item.nameAm;
+  if (item.nameEn !== undefined) row.name_en = item.nameEn;
+  if (item.price !== undefined) row.price = Number(item.price);
+  if (item.priceNote !== undefined) row.price_note = item.priceNote;
+  if (item.categoryId !== undefined) row.category_id = item.categoryId;
+  if (item.descriptionAm !== undefined) row.description_am = item.descriptionAm;
+  if (item.descriptionEn !== undefined) row.description_en = item.descriptionEn;
+  if (item.ingredientsAm !== undefined) row.ingredients_am = item.ingredientsAm;
+  if (item.dietary !== undefined) row.dietary = item.dietary;
+  if (item.featured !== undefined) row.featured = Boolean(item.featured);
+  if (item.image !== undefined) row.image = item.image;
+  if (item.available !== undefined) row.available = Boolean(item.available);
+  if (item.aliases !== undefined) row.aliases = item.aliases;
+  row.updated_at = new Date().toISOString();
+  return row;
+}
+
+function mapDbRowToCategory(row: any): MenuCategory {
+  return {
+    id: row.id,
+    nameAm: row.name_am || '',
+    nameEn: row.name_en || '',
+    iconName: row.icon_name || 'Utensils',
+    themeColor: (row.theme_color as any) || 'green',
+    side: (Number(row.side) === 2 ? 2 : 1) as 1 | 2,
+    description: row.description || '',
+    image: row.image || '',
+  };
+}
+
+function mapCategoryToDbRow(cat: Partial<MenuCategory>): Record<string, any> {
+  const row: Record<string, any> = {};
+  if (cat.id !== undefined) row.id = cat.id;
+  if (cat.nameAm !== undefined) row.name_am = cat.nameAm;
+  if (cat.nameEn !== undefined) row.name_en = cat.nameEn;
+  if (cat.iconName !== undefined) row.icon_name = cat.iconName;
+  if (cat.themeColor !== undefined) row.theme_color = cat.themeColor;
+  if (cat.side !== undefined) row.side = Number(cat.side) === 2 ? 2 : 1;
+  if (cat.description !== undefined) row.description = cat.description;
+  if (cat.image !== undefined) row.image = cat.image;
+  row.updated_at = new Date().toISOString();
+  return row;
+}
+
+// ==============================================================================
+// IN-MEMORY & FILE FALLBACK CACHE
+// ==============================================================================
 let menuCache: MenuItem[] | null = null;
 let categoriesCache: MenuCategory[] | null = null;
 
@@ -38,26 +156,29 @@ function ensureDataDirectory() {
   }
 }
 
-function loadMenu(): MenuItem[] {
+function loadMenuLocal(): MenuItem[] {
   if (menuCache) return menuCache;
   try {
-    // Check primary location
     if (fs.existsSync(menuFile)) {
       const data = fs.readFileSync(menuFile, 'utf8');
-      menuCache = JSON.parse(data);
-      return menuCache!;
+      const parsed = JSON.parse(data);
+      if (Array.isArray(parsed)) {
+        menuCache = parsed;
+        return menuCache;
+      }
     }
-    // Check fallback location (e.g. repo data/ directory)
     const fallbackMenu = path.join(fallbackDataDir, 'menu.json');
     if (fs.existsSync(fallbackMenu)) {
       const data = fs.readFileSync(fallbackMenu, 'utf8');
-      menuCache = JSON.parse(data);
-      return menuCache!;
+      const parsed = JSON.parse(data);
+      if (Array.isArray(parsed)) {
+        menuCache = parsed;
+        return menuCache;
+      }
     }
   } catch (err) {
     console.error('Error reading menu.json:', err);
   }
-  // Safe default fallback
   menuCache = defaultMenuItems.map((item) => ({
     ...item,
     available: item.available !== undefined ? item.available : true,
@@ -65,52 +186,55 @@ function loadMenu(): MenuItem[] {
   return menuCache;
 }
 
-function saveMenu(items: MenuItem[]) {
+function saveMenuLocal(items: MenuItem[]) {
   menuCache = items;
   try {
     ensureDataDirectory();
-    const tempFile = `${menuFile}.tmp.${Date.now()}`;
-    fs.writeFileSync(tempFile, JSON.stringify(items, null, 2), 'utf8');
-    fs.renameSync(tempFile, menuFile);
+    fs.writeFileSync(menuFile, JSON.stringify(items, null, 2), 'utf8');
   } catch (err) {
     console.warn('Could not write menu to primary disk path, cached in memory:', err);
   }
 
-  // Ensure data/menu.json in repo root is also permanently synced
-  try {
-    const fallbackMenu = path.join(fallbackDataDir, 'menu.json');
-    if (fallbackMenu !== menuFile && fs.existsSync(fallbackDataDir)) {
-      fs.writeFileSync(fallbackMenu, JSON.stringify(items, null, 2), 'utf8');
+  if (!isVercel) {
+    try {
+      const fallbackMenu = path.join(fallbackDataDir, 'menu.json');
+      if (fallbackMenu !== menuFile && fs.existsSync(fallbackDataDir)) {
+        fs.writeFileSync(fallbackMenu, JSON.stringify(items, null, 2), 'utf8');
+      }
+    } catch (err) {
+      console.warn('Could not sync fallback menu file:', err);
     }
-  } catch (err) {
-    console.warn('Could not sync fallback menu file:', err);
   }
 }
 
-function loadCategories(): MenuCategory[] {
+function loadCategoriesLocal(): MenuCategory[] {
   if (categoriesCache) return categoriesCache;
   try {
-    // Check primary location
     if (fs.existsSync(categoriesFile)) {
       const data = fs.readFileSync(categoriesFile, 'utf8');
-      categoriesCache = JSON.parse(data);
-      return categoriesCache!;
+      const parsed = JSON.parse(data);
+      if (Array.isArray(parsed)) {
+        categoriesCache = parsed;
+        return categoriesCache;
+      }
     }
-    // Check fallback location
     const fallbackCat = path.join(fallbackDataDir, 'categories.json');
     if (fs.existsSync(fallbackCat)) {
       const data = fs.readFileSync(fallbackCat, 'utf8');
-      categoriesCache = JSON.parse(data);
-      return categoriesCache!;
+      const parsed = JSON.parse(data);
+      if (Array.isArray(parsed)) {
+        categoriesCache = parsed;
+        return categoriesCache;
+      }
     }
   } catch (err) {
     console.error('Error reading categories.json:', err);
   }
-  categoriesCache = defaultCategories;
+  categoriesCache = defaultCategories.map((c) => ({ ...c }));
   return categoriesCache;
 }
 
-function saveCategories(categories: MenuCategory[]) {
+function saveCategoriesLocal(categories: MenuCategory[]) {
   categoriesCache = categories;
   try {
     ensureDataDirectory();
@@ -119,23 +243,25 @@ function saveCategories(categories: MenuCategory[]) {
     console.warn('Could not write categories to primary disk path, cached in memory:', err);
   }
 
-  // Ensure data/categories.json in repo root is also permanently synced if writable
-  try {
-    const fallbackCat = path.join(fallbackDataDir, 'categories.json');
-    if (fallbackCat !== categoriesFile && fs.existsSync(fallbackDataDir)) {
-      fs.writeFileSync(fallbackCat, JSON.stringify(categories, null, 2), 'utf8');
+  if (!isVercel) {
+    try {
+      const fallbackCat = path.join(fallbackDataDir, 'categories.json');
+      if (fallbackCat !== categoriesFile && fs.existsSync(fallbackDataDir)) {
+        fs.writeFileSync(fallbackCat, JSON.stringify(categories, null, 2), 'utf8');
+      }
+    } catch (err) {
+      console.warn('Could not sync fallback categories file:', err);
     }
-  } catch (err) {
-    console.warn('Could not sync fallback categories file:', err);
   }
 }
 
-// Password verification
+// ==============================================================================
+// AUTHENTICATION HELPERS
+// ==============================================================================
 export function verifyAdminCredentials(username: string, password: string): boolean {
   const envUser = process.env.ADMIN_USERNAME || 'admin';
   const envPass = process.env.ADMIN_PASSWORD;
 
-  // Direct env match if provided
   if (envPass && username === envUser && password === envPass) {
     return true;
   }
@@ -155,7 +281,6 @@ export function verifyAdminCredentials(username: string, password: string): bool
     console.error('Error reading admin credentials:', err);
   }
 
-  // Default fallback credentials
   if (username === 'admin' && password === 'wina_admin_2026') {
     return true;
   }
@@ -173,7 +298,6 @@ export function createToken(payload: object): string {
 export function verifyToken(token: string): any | null {
   if (!token) return null;
 
-  // Support local session fallback token
   if (token.startsWith('wina_auth_')) {
     const timeStr = token.replace('wina_auth_', '');
     const time = Number(timeStr);
@@ -196,18 +320,39 @@ export function verifyToken(token: string): any | null {
   }
 }
 
+// ==============================================================================
 // MENU CRUD
-export function getMenuItems(): MenuItem[] {
-  return loadMenu();
+// ==============================================================================
+export async function getMenuItems(): Promise<MenuItem[]> {
+  const sb = getSupabaseClient();
+  if (sb) {
+    const { data, error } = await sb
+      .from('menu_items')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false });
+
+    if (!error && Array.isArray(data) && data.length > 0) {
+      return data.map(mapDbRowToMenuItem);
+    }
+    if (error) {
+      console.warn('Supabase getMenuItems fallback to local:', error.message);
+    }
+  }
+  return loadMenuLocal();
 }
 
-export function getMenuItemById(id: string): MenuItem | undefined {
-  const items = loadMenu();
+export async function getMenuItemById(id: string): Promise<MenuItem | undefined> {
+  const sb = getSupabaseClient();
+  if (sb) {
+    const { data, error } = await sb.from('menu_items').select('*').eq('id', id).maybeSingle();
+    if (!error && data) return mapDbRowToMenuItem(data);
+  }
+  const items = loadMenuLocal();
   return items.find((i) => i.id === id);
 }
 
-export function createMenuItem(itemData: Partial<MenuItem>): MenuItem {
-  const items = loadMenu();
+export async function createMenuItem(itemData: Partial<MenuItem>): Promise<MenuItem> {
   const id = itemData.id || `item_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const newItem: MenuItem = {
     id,
@@ -218,20 +363,53 @@ export function createMenuItem(itemData: Partial<MenuItem>): MenuItem {
     categoryId: itemData.categoryId || 'burgers',
     descriptionAm: itemData.descriptionAm || '',
     descriptionEn: itemData.descriptionEn || '',
-    dietary: itemData.dietary || [],
+    ingredientsAm: Array.isArray(itemData.ingredientsAm) ? itemData.ingredientsAm : [],
+    dietary: Array.isArray(itemData.dietary) ? itemData.dietary : [],
     featured: Boolean(itemData.featured),
     image: itemData.image || '',
     available: itemData.available !== undefined ? Boolean(itemData.available) : true,
-    aliases: itemData.aliases || [],
+    aliases: Array.isArray(itemData.aliases) ? itemData.aliases : [],
   };
 
+  const sb = getSupabaseClient();
+  if (sb) {
+    const { data, error } = await sb
+      .from('menu_items')
+      .insert(mapMenuItemToDbRow(newItem))
+      .select()
+      .single();
+
+    if (error) {
+      throw new ApiError(400, `Database error creating menu item: ${error.message}`);
+    }
+    return mapDbRowToMenuItem(data);
+  }
+
+  const items = [...loadMenuLocal()];
   items.unshift(newItem);
-  saveMenu(items);
+  saveMenuLocal(items);
   return newItem;
 }
 
-export function updateMenuItem(id: string, updates: Partial<MenuItem>): MenuItem | null {
-  const items = loadMenu();
+export async function updateMenuItem(id: string, updates: Partial<MenuItem>): Promise<MenuItem | null> {
+  const sb = getSupabaseClient();
+  if (sb) {
+    const row = mapMenuItemToDbRow(updates);
+    delete row.id;
+    const { data, error } = await sb
+      .from('menu_items')
+      .update(row)
+      .eq('id', id)
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      throw new ApiError(400, `Database error updating menu item: ${error.message}`);
+    }
+    return data ? mapDbRowToMenuItem(data) : null;
+  }
+
+  const items = [...loadMenuLocal()];
   const index = items.findIndex((i) => i.id === id);
   if (index === -1) return null;
 
@@ -239,68 +417,172 @@ export function updateMenuItem(id: string, updates: Partial<MenuItem>): MenuItem
   const updated: MenuItem = {
     ...current,
     ...updates,
-    id: current.id, // Preserve id
+    id: current.id,
     price: updates.price !== undefined ? Number(updates.price) : current.price,
     available: updates.available !== undefined ? Boolean(updates.available) : current.available,
   };
 
   items[index] = updated;
-  saveMenu(items);
+  saveMenuLocal(items);
   return updated;
 }
 
-export function deleteMenuItem(id: string): boolean {
-  const items = loadMenu();
+export async function deleteMenuItem(id: string): Promise<boolean> {
+  const sb = getSupabaseClient();
+  if (sb) {
+    const { error } = await sb.from('menu_items').delete().eq('id', id);
+    if (error) {
+      throw new ApiError(400, `Database error deleting menu item: ${error.message}`);
+    }
+    return true;
+  }
+
+  const items = loadMenuLocal();
   const initialLength = items.length;
   const filtered = items.filter((i) => i.id !== id);
   if (filtered.length === initialLength) return false;
-  saveMenu(filtered);
+  saveMenuLocal(filtered);
   return true;
 }
 
+// ==============================================================================
 // CATEGORIES CRUD
-export function getCategories(): MenuCategory[] {
-  return loadCategories();
+// ==============================================================================
+export async function getCategories(): Promise<MenuCategory[]> {
+  const sb = getSupabaseClient();
+  if (sb) {
+    const { data, error } = await sb
+      .from('categories')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+
+    if (!error && Array.isArray(data) && data.length > 0) {
+      return data.map(mapDbRowToCategory);
+    }
+    if (error) {
+      console.warn('Supabase getCategories fallback to local:', error.message);
+    }
+  }
+  return loadCategoriesLocal();
 }
 
-export function getCategoryById(id: string): MenuCategory | undefined {
-  const categories = loadCategories();
+export async function getCategoryById(id: string): Promise<MenuCategory | undefined> {
+  const sb = getSupabaseClient();
+  if (sb) {
+    const { data, error } = await sb.from('categories').select('*').eq('id', id).maybeSingle();
+    if (!error && data) return mapDbRowToCategory(data);
+  }
+  const categories = loadCategoriesLocal();
   return categories.find((c) => c.id === id);
 }
 
-export function createCategory(catData: Partial<MenuCategory>): MenuCategory {
-  const categories = loadCategories();
+function generateCategorySlug(nameEn: string, nameAm: string, requestedId?: string): string {
+  const rawBase = (requestedId || nameEn || '').trim();
+  let slug = rawBase
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
 
-  // Clean or generate ID
-  let id = (catData.id || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-  if (!id) {
-    const slug = (catData.nameEn || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    id = slug || `cat_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  if (!slug) {
+    // Stable readable fallback for Amharic-only category names
+    const hash = crypto
+      .createHash('sha1')
+      .update(nameAm.trim() || String(Date.now()))
+      .digest('hex')
+      .slice(0, 8);
+    slug = `cat-${hash}`;
+  }
+  return slug;
+}
+
+export async function createCategory(catData: Partial<MenuCategory>): Promise<MenuCategory> {
+  const nameEn = (catData.nameEn ?? '').toString().trim();
+  const nameAm = (catData.nameAm ?? '').toString().trim();
+
+  if (!nameEn && !nameAm) {
+    throw new ApiError(400, 'Category name is required. Please provide an English or Amharic name.');
   }
 
-  // Ensure ID is strictly unique
-  if (categories.some((c) => c.id === id)) {
-    id = `${id}-${Date.now().toString().slice(-4)}`;
+  const normalizedEn = nameEn.toLowerCase();
+  const id = generateCategorySlug(nameEn, nameAm, catData.id);
+  const existingCategories = await getCategories();
+
+  const duplicate = existingCategories.find(
+    (c) =>
+      c.id === id ||
+      (nameEn && c.nameEn.trim().toLowerCase() === normalizedEn) ||
+      (nameAm && c.nameAm.trim() === nameAm)
+  );
+
+  if (duplicate) {
+    throw new ApiError(409, `A category named "${duplicate.nameEn || duplicate.nameAm}" already exists.`);
   }
+
+  const themeColor =
+    catData.themeColor === 'red' || catData.themeColor === 'teal' || catData.themeColor === 'green'
+      ? catData.themeColor
+      : 'green';
 
   const newCat: MenuCategory = {
     id,
-    nameAm: catData.nameAm?.trim() || '',
-    nameEn: catData.nameEn?.trim() || '',
-    iconName: catData.iconName || 'Utensils',
-    themeColor: (catData.themeColor as any) || 'green',
-    side: (catData.side as any) || 1,
-    description: catData.description?.trim() || '',
-    image: catData.image?.trim() || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80',
+    nameAm,
+    nameEn,
+    iconName: (catData.iconName || 'Utensils').trim() || 'Utensils',
+    themeColor,
+    side: Number(catData.side) === 2 ? 2 : 1,
+    description: (catData.description ?? '').toString().trim(),
+    image: (catData.image ?? '').toString().trim() || DEFAULT_CATEGORY_IMAGE,
   };
 
+  const sb = getSupabaseClient();
+  if (sb) {
+    // Ensure default categories exist before inserting new custom category if table was empty
+    const { count } = await sb.from('categories').select('*', { count: 'exact', head: true });
+    if (count === 0) {
+      await sb.from('categories').upsert(defaultCategories.map(mapCategoryToDbRow));
+    }
+
+    const { data, error } = await sb
+      .from('categories')
+      .insert(mapCategoryToDbRow(newCat))
+      .select()
+      .single();
+
+    if (error) {
+      if (error.code === '23505') {
+        throw new ApiError(409, 'A category with this name or ID already exists.');
+      }
+      throw new ApiError(500, `Database error creating category: ${error.message}`);
+    }
+    return mapDbRowToCategory(data);
+  }
+
+  const categories = [...loadCategoriesLocal()];
   categories.push(newCat);
-  saveCategories(categories);
+  saveCategoriesLocal(categories);
   return newCat;
 }
 
-export function updateCategory(id: string, updates: Partial<MenuCategory>): MenuCategory | null {
-  const categories = loadCategories();
+export async function updateCategory(id: string, updates: Partial<MenuCategory>): Promise<MenuCategory | null> {
+  const sb = getSupabaseClient();
+  if (sb) {
+    const row = mapCategoryToDbRow(updates);
+    delete row.id;
+    const { data, error } = await sb
+      .from('categories')
+      .update(row)
+      .eq('id', id)
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      throw new ApiError(400, `Database error updating category: ${error.message}`);
+    }
+    return data ? mapDbRowToCategory(data) : null;
+  }
+
+  const categories = [...loadCategoriesLocal()];
   const index = categories.findIndex((c) => c.id === id);
   if (index === -1) return null;
 
@@ -312,35 +594,45 @@ export function updateCategory(id: string, updates: Partial<MenuCategory>): Menu
   };
 
   categories[index] = updated;
-  saveCategories(categories);
+  saveCategoriesLocal(categories);
   return updated;
 }
 
-export function deleteCategory(id: string): { success: boolean; itemCount?: number; error?: string } {
-  const items = loadMenu();
+export async function deleteCategory(id: string): Promise<{ success: boolean; itemCount?: number; error?: string }> {
+  const items = await getMenuItems();
   const itemsInCat = items.filter((i) => i.categoryId === id);
   if (itemsInCat.length > 0) {
     return {
       success: false,
       itemCount: itemsInCat.length,
-      error: `Cannot delete category because it contains ${itemsInCat.length} menu items. Please reassign or delete the items first.`
+      error: `Cannot delete category because it contains ${itemsInCat.length} menu items. Please reassign or delete the items first.`,
     };
   }
 
-  const categories = loadCategories();
+  const sb = getSupabaseClient();
+  if (sb) {
+    const { error } = await sb.from('categories').delete().eq('id', id);
+    if (error) {
+      return { success: false, error: `Database error deleting category: ${error.message}` };
+    }
+    return { success: true };
+  }
+
+  const categories = loadCategoriesLocal();
   const filtered = categories.filter((c) => c.id !== id);
   if (filtered.length === categories.length) {
     return { success: false, error: 'Category not found' };
   }
 
-  saveCategories(filtered);
+  saveCategoriesLocal(filtered);
   return { success: true };
 }
 
+// ==============================================================================
 // DASHBOARD STATS
-export function getDashboardStats(): DashboardStats {
-  const items = loadMenu();
-  const categories = loadCategories();
+// ==============================================================================
+export async function getDashboardStats(): Promise<DashboardStats> {
+  const [items, categories] = await Promise.all([getMenuItems(), getCategories()]);
   const availableItems = items.filter((i) => i.available !== false).length;
   const unavailableItems = items.filter((i) => i.available === false).length;
 

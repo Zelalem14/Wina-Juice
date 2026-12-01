@@ -353,12 +353,12 @@ export const menuService = {
   async addCategory(categoryData: Partial<MenuCategory>, token?: string | null): Promise<MenuCategory> {
     const nameEn = (categoryData.nameEn || '').trim();
     const nameAm = (categoryData.nameAm || '').trim();
-    if (!nameEn || !nameAm) {
-      throw new Error('Both English and Amharic category names are required.');
+    if (!nameEn && !nameAm) {
+      throw new Error('Category name is required. Please enter an English or Amharic name.');
     }
 
     let cleanId = (categoryData.id || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    if (!cleanId) {
+    if (!cleanId && nameEn) {
       cleanId = nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
     }
     if (!cleanId) {
@@ -378,19 +378,39 @@ export const menuService = {
 
     if (isSupabaseConfigured && supabase) {
       try {
+        // Check for duplicate category names or IDs in cloud database
+        const { data: existing } = await supabase.from('categories').select('id,name_en,name_am');
+        if (Array.isArray(existing)) {
+          const dup = existing.find(
+            (c: any) =>
+              c.id === cleanId ||
+              (nameEn && (c.name_en || '').trim().toLowerCase() === nameEn.toLowerCase()) ||
+              (nameAm && (c.name_am || '').trim() === nameAm)
+          );
+          if (dup) {
+            throw new Error(`A category named "${dup.name_en || dup.name_am}" already exists.`);
+          }
+        }
+
         const dbRow = mapCategoryToDbRow(newCat);
         const { data, error } = await supabase
           .from('categories')
-          .upsert(dbRow, { onConflict: 'id' })
+          .insert(dbRow)
           .select()
           .single();
 
         if (error) {
+          if (error.code === '23505') {
+            throw new Error('A category with this name already exists.');
+          }
           console.warn('Supabase addCategory error, trying API fallback:', error.message);
         } else if (data) {
           return mapDbRowToCategory(data);
         }
       } catch (cloudErr: any) {
+        if (cloudErr?.message?.includes('already exists')) {
+          throw cloudErr;
+        }
         console.warn('Supabase addCategory exception, trying API fallback:', cloudErr.message);
       }
     }

@@ -171,9 +171,11 @@ export const AdminDashboardPage: React.FC = () => {
               >
                 <div className="truncate pr-2">
                   <span className="font-bold text-xs sm:text-sm text-stone-900 group-hover:text-emerald-900 block truncate">
-                    {cat.nameEn}
+                    {cat.nameEn || cat.nameAm}
                   </span>
-                  <span className="text-[11px] text-stone-500 block truncate">{cat.nameAm}</span>
+                  {cat.nameAm && cat.nameEn && (
+                    <span className="text-[11px] text-stone-500 block truncate">{cat.nameAm}</span>
+                  )}
                 </div>
                 <span className="px-2 py-0.5 rounded-full bg-white font-mono text-xs font-extrabold text-emerald-800 border border-stone-200 shadow-2xs shrink-0">
                   {count}

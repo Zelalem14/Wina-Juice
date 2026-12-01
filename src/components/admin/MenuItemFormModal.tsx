@@ -251,7 +251,9 @@ export const MenuItemFormModal: React.FC<MenuItemFormModalProps> = ({
               >
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
-                    {cat.nameEn} ({cat.nameAm})
+                    {cat.nameEn && cat.nameAm
+                      ? `${cat.nameEn} (${cat.nameAm})`
+                      : cat.nameEn || cat.nameAm}
                   </option>
                 ))}
               </select>

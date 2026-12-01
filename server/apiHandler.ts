@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import {
+  ApiError,
   getMenuItems,
   getMenuItemById,
   createMenuItem,
@@ -14,7 +15,7 @@ import {
   verifyAdminCredentials,
   createToken,
   verifyToken,
-} from './db';
+} from './db.js';
 
 function parseRequestBody(req: IncomingMessage): Promise<any> {
   // If Vercel or middleware already parsed the body
@@ -41,7 +42,7 @@ function parseRequestBody(req: IncomingMessage): Promise<any> {
     const timeout = setTimeout(() => {
       timedOut = true;
       resolve({});
-    }, 4000); // 4-second safety timeout so serverless handlers never hang
+    }, 4000); // Safety timeout so serverless handlers never hang
 
     req.on('data', (chunk) => {
       if (timedOut) return;
@@ -92,16 +93,40 @@ function getAuthUser(req: IncomingMessage): any | null {
   return verifyToken(token);
 }
 
-export async function handleApiRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
-  // Support Vercel rewrite headers or direct req.url
-  const rawUrl = (req.headers['x-matched-path'] as string) ||
-                 (req.headers['x-real-url'] as string) ||
-                 (req.headers['x-invoke-path'] as string) ||
-                 req.url || '/';
-  const url = new URL(rawUrl, `http://${req.headers.host || 'localhost'}`);
+function resolveRequestUrl(req: IncomingMessage): { url: URL; pathname: string } {
+  const host = (req.headers.host as string) || 'localhost';
+  const reqUrl = req.url || '/';
+
+  // Prefer req.url when it directly contains a concrete /api/... path
+  const candidateUrls = [
+    reqUrl,
+    req.headers['x-real-url'] as string,
+    req.headers['x-invoke-path'] as string,
+    req.headers['x-matched-path'] as string,
+  ].filter(Boolean);
+
+  let chosenUrl = reqUrl;
+  for (const cand of candidateUrls) {
+    if (
+      cand.startsWith('/api/') &&
+      !cand.includes('[...path]') &&
+      !cand.includes('[path]') &&
+      cand !== '/api/index'
+    ) {
+      chosenUrl = cand;
+      break;
+    }
+  }
+
+  let url: URL;
+  try {
+    url = new URL(chosenUrl, `http://${host}`);
+  } catch {
+    url = new URL('/', 'http://localhost');
+  }
+
   let pathname = url.pathname;
 
-  // Extract path from Vercel catch-all or query parameters
   const q = (req as any).query;
   if (
     pathname.includes('[...path]') ||
@@ -111,36 +136,43 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     pathname === '/api/'
   ) {
     if (q?.path) {
-      const sub = Array.isArray(q.path) ? q.path.join('/') : q.path;
-      pathname = `/api/${sub}`;
-    } else if (req.url && !req.url.includes('[...path]')) {
-      const parsed = new URL(req.url, 'http://localhost');
-      pathname = parsed.pathname;
+      const sub = Array.isArray(q.path) ? q.path.join('/') : String(q.path);
+      pathname = `/api/${sub.replace(/^\/+/, '')}`;
+    } else if (url.searchParams.get('path')) {
+      const sub = url.searchParams.get('path') || '';
+      pathname = `/api/${sub.replace(/^\/+/, '')}`;
     }
   }
 
-  // Remove trailing slashes (e.g. /api/categories/ -> /api/categories)
   if (pathname.length > 4 && pathname.endsWith('/')) {
     pathname = pathname.slice(0, -1);
   }
 
-  // Only handle /api/* requests
-  if (!pathname.startsWith('/api')) {
-    return false;
-  }
+  return { url, pathname };
+}
 
-  // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    });
-    res.end();
-    return true;
-  }
-
+export async function handleApiRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
   try {
+    const { url, pathname } = resolveRequestUrl(req);
+
+    // Only handle /api/* requests
+    if (!pathname.startsWith('/api')) {
+      return false;
+    }
+
+    // Handle CORS preflight
+    if (req.method === 'OPTIONS') {
+      if (!res.writableEnded) {
+        res.writeHead(204, {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        });
+        res.end();
+      }
+      return true;
+    }
+
     // 1. AUTH ROUTES
     if (pathname === '/api/auth/login' && req.method === 'POST') {
       const body = await parseRequestBody(req);
@@ -172,7 +204,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     // 2. DASHBOARD STATS
     if (pathname === '/api/stats' && req.method === 'GET') {
-      const stats = getDashboardStats();
+      const stats = await getDashboardStats();
       sendJson(res, 200, stats);
       return true;
     }
@@ -181,7 +213,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     if (pathname === '/api/menu' && req.method === 'GET') {
       const category = url.searchParams.get('category');
       const search = url.searchParams.get('search');
-      let items = getMenuItems();
+      let items = await getMenuItems();
 
       if (category) {
         items = items.filter((i) => i.categoryId === category);
@@ -210,7 +242,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         sendJson(res, 400, { error: 'English name, Amharic name, and price are required' });
         return true;
       }
-      const newItem = createMenuItem(body);
+      const newItem = await createMenuItem(body);
       sendJson(res, 201, newItem);
       return true;
     }
@@ -218,10 +250,10 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     // Item-specific routes: /api/menu/:id
     const menuItemMatch = pathname.match(/^\/api\/menu\/([^/]+)$/);
     if (menuItemMatch) {
-      const id = menuItemMatch[1];
+      const id = decodeURIComponent(menuItemMatch[1]);
 
       if (req.method === 'GET') {
-        const item = getMenuItemById(id);
+        const item = await getMenuItemById(id);
         if (!item) {
           sendJson(res, 404, { error: 'Menu item not found' });
           return true;
@@ -237,7 +269,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           return true;
         }
         const body = await parseRequestBody(req);
-        const updated = updateMenuItem(id, body);
+        const updated = await updateMenuItem(id, body);
         if (!updated) {
           sendJson(res, 404, { error: 'Menu item not found' });
           return true;
@@ -252,7 +284,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           sendJson(res, 401, { error: 'Unauthorized: Admin login required' });
           return true;
         }
-        const success = deleteMenuItem(id);
+        const success = await deleteMenuItem(id);
         if (!success) {
           sendJson(res, 404, { error: 'Menu item not found' });
           return true;
@@ -270,13 +302,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         sendJson(res, 401, { error: 'Unauthorized: Admin login required' });
         return true;
       }
-      const id = pricePatchMatch[1];
+      const id = decodeURIComponent(pricePatchMatch[1]);
       const body = await parseRequestBody(req);
       if (body.price === undefined || isNaN(Number(body.price))) {
         sendJson(res, 400, { error: 'Valid price in ETB is required' });
         return true;
       }
-      const updated = updateMenuItem(id, { price: Number(body.price) });
+      const updated = await updateMenuItem(id, { price: Number(body.price) });
       if (!updated) {
         sendJson(res, 404, { error: 'Menu item not found' });
         return true;
@@ -293,13 +325,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         sendJson(res, 401, { error: 'Unauthorized: Admin login required' });
         return true;
       }
-      const id = availPatchMatch[1];
+      const id = decodeURIComponent(availPatchMatch[1]);
       const body = await parseRequestBody(req);
       if (body.available === undefined) {
         sendJson(res, 400, { error: 'Availability boolean flag is required' });
         return true;
       }
-      const updated = updateMenuItem(id, { available: Boolean(body.available) });
+      const updated = await updateMenuItem(id, { available: Boolean(body.available) });
       if (!updated) {
         sendJson(res, 404, { error: 'Menu item not found' });
         return true;
@@ -310,7 +342,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     // 4. CATEGORIES ROUTES
     if (pathname === '/api/categories' && req.method === 'GET') {
-      const categories = getCategories();
+      const categories = await getCategories();
       sendJson(res, 200, categories);
       return true;
     }
@@ -322,38 +354,34 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         return true;
       }
       const body = await parseRequestBody(req);
-      const nameEn = (body.nameEn || body.name_en || '').trim();
-      const nameAm = (body.nameAm || body.name_am || '').trim();
-      if (!nameEn || !nameAm) {
-        sendJson(res, 400, { error: 'Both English and Amharic category names are required' });
+      const nameEn = (body.nameEn ?? body.name_en ?? '').toString().trim();
+      const nameAm = (body.nameAm ?? body.name_am ?? '').toString().trim();
+      if (!nameEn && !nameAm) {
+        sendJson(res, 400, { error: 'Category name is required. Please enter an English or Amharic name.' });
         return true;
       }
-      try {
-        const newCat = createCategory({
-          ...body,
-          nameEn,
-          nameAm,
-          description: (body.description || '').trim(),
-          image: (body.image || '').trim(),
-          themeColor: body.themeColor || 'green',
-          side: body.side ? (Number(body.side) as 1 | 2) : 1,
-          iconName: body.iconName || 'Utensils',
-        });
-        sendJson(res, 201, newCat);
-      } catch (err: any) {
-        console.error('Failed to create category:', err);
-        sendJson(res, 500, { error: err.message || 'Failed to create category on server' });
-      }
+
+      const newCat = await createCategory({
+        ...body,
+        nameEn,
+        nameAm,
+        description: (body.description ?? '').toString().trim(),
+        image: (body.image ?? '').toString().trim(),
+        themeColor: body.themeColor || 'green',
+        side: body.side ? (Number(body.side) as 1 | 2) : 1,
+        iconName: body.iconName || 'Utensils',
+      });
+      sendJson(res, 201, newCat);
       return true;
     }
 
     // Category-specific routes: /api/categories/:id
     const categoryMatch = pathname.match(/^\/api\/categories\/([^/]+)$/);
     if (categoryMatch) {
-      const id = categoryMatch[1];
+      const id = decodeURIComponent(categoryMatch[1]);
 
       if (req.method === 'GET') {
-        const cat = getCategoryById(id);
+        const cat = await getCategoryById(id);
         if (!cat) {
           sendJson(res, 404, { error: 'Category not found' });
           return true;
@@ -369,7 +397,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           return true;
         }
         const body = await parseRequestBody(req);
-        const updated = updateCategory(id, body);
+        const updated = await updateCategory(id, body);
         if (!updated) {
           sendJson(res, 404, { error: 'Category not found' });
           return true;
@@ -384,7 +412,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           sendJson(res, 401, { error: 'Unauthorized: Admin login required' });
           return true;
         }
-        const result = deleteCategory(id);
+        const result = await deleteCategory(id);
         if (!result.success) {
           sendJson(res, 400, { error: result.error, itemCount: result.itemCount });
           return true;
@@ -403,9 +431,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       }
 
       const body = await parseRequestBody(req);
-      // Support base64 image data or image URL
       if (body.dataUrl) {
-        // Return compressed data URL or store locally
         sendJson(res, 200, { url: body.dataUrl });
         return true;
       }
@@ -420,11 +446,12 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     }
 
     // 404 for unknown /api route
-    sendJson(res, 404, { error: 'API endpoint not found' });
+    sendJson(res, 404, { error: `API endpoint not found: ${pathname}` });
     return true;
   } catch (error: any) {
     console.error('API Error:', error);
-    sendJson(res, 500, { error: error.message || 'Internal Server Error' });
+    const status = error instanceof ApiError ? error.statusCode : 500;
+    sendJson(res, status, { error: error?.message || 'Internal Server Error' });
     return true;
   }
 }

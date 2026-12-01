@@ -1,4 +1,4 @@
-import { MenuItem, MenuCategory, BranchContact, TakeAwayItem, ExtraItem } from '../types';
+import type { MenuItem, MenuCategory, BranchContact, TakeAwayItem, ExtraItem } from '../types.js';
 
 export const categories: MenuCategory[] = [
   {

@@ -206,7 +206,7 @@ export const AdminMenuPage: React.FC = () => {
                 const count = menuItems.filter((i) => i.categoryId === cat.id).length;
                 return (
                   <option key={cat.id} value={cat.id}>
-                    {cat.nameEn} ({count})
+                    {cat.nameEn || cat.nameAm} ({count})
                   </option>
                 );
               })}

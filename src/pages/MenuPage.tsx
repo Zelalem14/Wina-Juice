@@ -356,7 +356,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                   }`}
                 >
                   <span className="shrink-0">{getCategoryIcon(cat.iconName)}</span>
-                  <span className="whitespace-nowrap">{cat.nameEn}</span>
+                  <span className="whitespace-nowrap">{cat.nameEn || cat.nameAm}</span>
                   <span className={`text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full shrink-0 ${
                     isActive
                       ? 'bg-emerald-800 text-emerald-100 font-extrabold'
@@ -580,10 +580,10 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                   <div>
                     <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 mb-1">
                       {getCategoryIcon(cat.iconName)}
-                      <span>{cat.nameAm}</span>
+                      <span>{cat.nameAm || cat.nameEn}</span>
                     </div>
                     <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 font-serif">
-                      {cat.nameEn}
+                      {cat.nameEn || cat.nameAm}
                     </h2>
                     <p className="text-xs sm:text-sm text-stone-500 mt-1 max-w-xl">
                       {cat.description}

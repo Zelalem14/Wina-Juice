@@ -7,6 +7,7 @@ import {
   Edit2,
   Trash2,
   AlertCircle,
+  CheckCircle2,
   X,
   Check,
   Loader2,
@@ -32,6 +33,7 @@ export const AdminCategoriesPage: React.FC = () => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Delete modal state
@@ -113,8 +115,11 @@ export const AdminCategoriesPage: React.FC = () => {
     e.preventDefault();
     if (isSubmitting) return; // Prevent duplicate submission
 
-    if (!nameEn.trim() || !nameAm.trim()) {
-      setFormError('Both English and Amharic names are required.');
+    const cleanEn = nameEn.trim();
+    const cleanAm = nameAm.trim();
+
+    if (!cleanEn && !cleanAm) {
+      setFormError('Category name is required. Please enter a category name in English or Amharic.');
       return;
     }
 
@@ -123,30 +128,35 @@ export const AdminCategoriesPage: React.FC = () => {
 
     try {
       if (editingCategory) {
-        await updateCategory(editingCategory.id, {
-          nameEn: nameEn.trim(),
-          nameAm: nameAm.trim(),
+        const updated = await updateCategory(editingCategory.id, {
+          nameEn: cleanEn,
+          nameAm: cleanAm,
           description: description.trim(),
           image: image.trim(),
           themeColor,
           side,
         });
+        setSuccessMessage(`Category "${updated.nameEn || updated.nameAm}" updated successfully.`);
       } else {
-        const id = nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-        await addCategory({
+        const id = cleanEn
+          ? cleanEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+          : '';
+        const created = await addCategory({
           id,
-          nameEn: nameEn.trim(),
-          nameAm: nameAm.trim(),
+          nameEn: cleanEn,
+          nameAm: cleanAm,
           description: description.trim(),
           image: image.trim(),
           themeColor,
           side,
           iconName: 'Utensils',
         });
+        setSuccessMessage(`Category "${created.nameEn || created.nameAm}" created successfully and added to the menu.`);
       }
       setIsModalOpen(false);
-      // Auto-refresh to ensure full synchronicity across components
-      refreshData();
+      if (isCloudConnected) {
+        await refreshData();
+      }
     } catch (err: any) {
       setFormError(err.message || 'Failed to save category. Please check your connection and try again.');
     } finally {
@@ -172,11 +182,29 @@ export const AdminCategoriesPage: React.FC = () => {
     const result = await deleteCategory(deletingCategory.id);
     if (!result.success) {
       alert(result.error || 'Failed to delete category');
+    } else {
+      setSuccessMessage(`Category "${deletingCategory.nameEn || deletingCategory.nameAm}" deleted successfully.`);
     }
   };
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
+      {/* SUCCESS BANNER */}
+      {successMessage && (
+        <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-semibold shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span>{successMessage}</span>
+          </div>
+          <button
+            onClick={() => setSuccessMessage(null)}
+            className="p-1 text-emerald-600 hover:text-emerald-900 rounded-lg cursor-pointer"
+            aria-label="Dismiss message"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
       {/* 1. TOP HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-stone-200 shadow-2xs">
         <div>
@@ -238,8 +266,10 @@ export const AdminCategoriesPage: React.FC = () => {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
                   <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between text-white">
                     <div>
-                      <span className="text-[11px] font-bold text-emerald-300 block">{cat.nameAm}</span>
-                      <h3 className="font-extrabold text-base sm:text-lg font-serif leading-tight">{cat.nameEn}</h3>
+                      {cat.nameAm && (
+                        <span className="text-[11px] font-bold text-emerald-300 block">{cat.nameAm}</span>
+                      )}
+                      <h3 className="font-extrabold text-base sm:text-lg font-serif leading-tight">{cat.nameEn || cat.nameAm}</h3>
                     </div>
                     <span className="px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-xs font-mono text-xs font-extrabold text-stone-900 shrink-0">
                       {itemsCount} items
@@ -296,7 +326,7 @@ export const AdminCategoriesPage: React.FC = () => {
           <div className="w-full max-w-lg bg-white rounded-3xl p-6 shadow-2xl border border-stone-200">
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-100">
               <h2 className="text-lg font-extrabold text-stone-900 font-serif">
-                {editingCategory ? `Edit Category: ${editingCategory.nameEn}` : 'Create New Menu Category'}
+                {editingCategory ? `Edit Category: ${editingCategory.nameEn || editingCategory.nameAm}` : 'Create New Menu Category'}
               </h2>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -321,7 +351,6 @@ export const AdminCategoriesPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    required
                     value={nameEn}
                     onChange={(e) => setNameEn(e.target.value)}
                     placeholder="e.g. Hot Drinks"
@@ -335,7 +364,6 @@ export const AdminCategoriesPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    required
                     value={nameAm}
                     onChange={(e) => setNameAm(e.target.value)}
                     placeholder="ምሳሌ፡ ትኩስ መጠጦች"
