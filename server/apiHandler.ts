@@ -12,6 +12,7 @@ import {
   updateCategory,
   deleteCategory,
   getDashboardStats,
+  getDatabaseHealth,
   verifyAdminCredentials,
   createToken,
   verifyToken,
@@ -202,7 +203,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       return true;
     }
 
-    // 2. DASHBOARD STATS
+    // 2. HEALTH & DASHBOARD STATS
+    if (pathname === '/api/health' && req.method === 'GET') {
+      const health = await getDatabaseHealth();
+      sendJson(res, 200, { ok: true, ...health });
+      return true;
+    }
+
     if (pathname === '/api/stats' && req.method === 'GET') {
       const stats = await getDashboardStats();
       sendJson(res, 200, stats);

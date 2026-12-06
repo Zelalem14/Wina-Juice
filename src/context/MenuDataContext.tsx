@@ -10,6 +10,7 @@ interface MenuDataContextType {
   isLoading: boolean;
   isSaving: boolean;
   isCloudConnected: boolean;
+  cloudWarning: string | null;
   lastSyncedAt: Date | null;
   error: string | null;
   stats: DashboardStats;
@@ -63,7 +64,8 @@ export const MenuDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
-  const isCloudConnected = menuService.isCloudConfigured();
+  const [isCloudConnected, setIsCloudConnected] = useState<boolean>(menuService.isCloudConfigured());
+  const [cloudWarning, setCloudWarning] = useState<string | null>(null);
 
   // Update read-only fast cache
   const updateLocalCache = (items: MenuItem[], cats: MenuCategory[]) => {
@@ -82,9 +84,10 @@ export const MenuDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setIsLoading(true);
     setError(null);
     try {
-      const [items, cats] = await Promise.all([
+      const [items, cats, health] = await Promise.all([
         menuService.fetchMenuItems(),
         menuService.fetchCategories(),
+        menuService.checkDatabaseHealth(),
       ]);
 
       if (Array.isArray(items) && items.length > 0) {
@@ -93,6 +96,9 @@ export const MenuDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (Array.isArray(cats) && cats.length > 0) {
         setCategories(cats);
       }
+
+      setIsCloudConnected(health.connected);
+      setCloudWarning(health.warning);
 
       updateLocalCache(items, cats);
       setLastSyncedAt(new Date());
@@ -367,6 +373,7 @@ export const MenuDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isLoading,
         isSaving,
         isCloudConnected,
+        cloudWarning,
         lastSyncedAt,
         error,
         stats,

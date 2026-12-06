@@ -12,10 +12,11 @@ import {
   Sparkles,
   RefreshCw,
   Database,
+  AlertTriangle,
 } from 'lucide-react';
 
 export const AdminDashboardPage: React.FC = () => {
-  const { menuItems, categories, stats, toggleAvailability, isLoading, refreshData, isCloudConnected } = useMenuData();
+  const { menuItems, categories, stats, toggleAvailability, isLoading, refreshData, isCloudConnected, cloudWarning } = useMenuData();
 
   // Top 6 recent items or highlighted items
   const recentItems = menuItems.slice(0, 6);
@@ -33,12 +34,18 @@ export const AdminDashboardPage: React.FC = () => {
             <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
               isCloudConnected
                 ? 'bg-blue-100 text-blue-800 border border-blue-200'
-                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'bg-amber-100 text-amber-900 border border-amber-300'
             }`}>
               <Database className="w-3 h-3" />
-              <span>{isCloudConnected ? 'Cloud DB: Supabase Connected' : 'Centralized Database Active'}</span>
+              <span>{isCloudConnected ? 'Cloud DB: Supabase Connected' : 'Temporary Storage (Cloud DB Not Active)'}</span>
             </div>
           </div>
+          {!isCloudConnected && cloudWarning && (
+            <div className="mt-2 mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>{cloudWarning}</span>
+            </div>
+          )}
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-stone-900 font-serif tracking-tight">
             Menu Management Dashboard
           </h1>

@@ -43,18 +43,25 @@ const DEFAULT_CATEGORY_IMAGE =
 const globalForDb = globalThis as unknown as {
   __winaSupabase?: SupabaseClient | null;
   __winaSupabaseUrl?: string;
+  __winaSeeded?: boolean;
 };
 
 function getSupabaseClient(): SupabaseClient | null {
-  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const url = (
+    process.env.SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    ''
+  ).trim();
   const key = (
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.SUPABASE_ANON_KEY ||
     process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     ''
   ).trim();
 
-  if (!url || !key || url.includes('placeholder') || url.includes('your-project')) {
+  if (!url || !key || !url.startsWith('http') || url.includes('placeholder') || url.includes('your-project')) {
     return null;
   }
 
@@ -72,6 +79,109 @@ function getSupabaseClient(): SupabaseClient | null {
   globalForDb.__winaSupabase = client;
   globalForDb.__winaSupabaseUrl = url;
   return client;
+}
+
+async function ensureSupabaseSeeded(sb: SupabaseClient): Promise<void> {
+  if (globalForDb.__winaSeeded) return;
+
+  const { count: catCount, error: catErr } = await sb
+    .from('categories')
+    .select('*', { count: 'exact', head: true });
+
+  if (catErr) {
+    throw new ApiError(
+      500,
+      `Supabase categories table error: ${catErr.message}. Run supabase/schema.sql in Supabase SQL Editor.`
+    );
+  }
+
+  if (catCount === 0 || catCount === null) {
+    const { error: seedCatErr } = await sb
+      .from('categories')
+      .upsert(defaultCategories.map((c, idx) => ({ ...mapCategoryToDbRow(c), sort_order: idx })));
+    if (seedCatErr) {
+      throw new ApiError(500, `Failed to seed categories into Supabase: ${seedCatErr.message}`);
+    }
+  }
+
+  const { count: itemCount, error: itemErr } = await sb
+    .from('menu_items')
+    .select('*', { count: 'exact', head: true });
+
+  if (itemErr) {
+    throw new ApiError(
+      500,
+      `Supabase menu_items table error: ${itemErr.message}. Run supabase/schema.sql in Supabase SQL Editor.`
+    );
+  }
+
+  if (itemCount === 0 || itemCount === null) {
+    const mapped = defaultMenuItems.map((item, idx) => ({
+      ...mapMenuItemToDbRow(item),
+      sort_order: idx,
+    }));
+    for (let i = 0; i < mapped.length; i += 25) {
+      const chunk = mapped.slice(i, i + 25);
+      const { error: seedItemErr } = await sb.from('menu_items').upsert(chunk);
+      if (seedItemErr) {
+        throw new ApiError(500, `Failed to seed menu items into Supabase: ${seedItemErr.message}`);
+      }
+    }
+  }
+
+  globalForDb.__winaSeeded = true;
+}
+
+export async function getDatabaseHealth(): Promise<{
+  mode: 'supabase' | 'temporary_fallback';
+  supabaseConfigured: boolean;
+  tablesReady: boolean;
+  categoryCount?: number;
+  itemCount?: number;
+  error?: string;
+}> {
+  const sb = getSupabaseClient();
+  if (!sb) {
+    return {
+      mode: 'temporary_fallback',
+      supabaseConfigured: false,
+      tablesReady: false,
+      error: isVercel
+        ? 'Supabase environment variables are missing in Vercel. Temporary /tmp storage is active and resets on cold starts.'
+        : 'Supabase environment variables not set; using local JSON files.',
+    };
+  }
+
+  try {
+    const [{ count: categoryCount, error: catErr }, { count: itemCount, error: itemErr }] = await Promise.all([
+      sb.from('categories').select('*', { count: 'exact', head: true }),
+      sb.from('menu_items').select('*', { count: 'exact', head: true }),
+    ]);
+
+    if (catErr || itemErr) {
+      return {
+        mode: 'supabase',
+        supabaseConfigured: true,
+        tablesReady: false,
+        error: catErr?.message || itemErr?.message || 'Supabase tables are missing. Run supabase/schema.sql.',
+      };
+    }
+
+    return {
+      mode: 'supabase',
+      supabaseConfigured: true,
+      tablesReady: true,
+      categoryCount: categoryCount ?? 0,
+      itemCount: itemCount ?? 0,
+    };
+  } catch (err: any) {
+    return {
+      mode: 'supabase',
+      supabaseConfigured: true,
+      tablesReady: false,
+      error: err?.message || 'Failed to connect to Supabase',
+    };
+  }
 }
 
 function mapDbRowToMenuItem(row: any): MenuItem {
@@ -326,18 +436,17 @@ export function verifyToken(token: string): any | null {
 export async function getMenuItems(): Promise<MenuItem[]> {
   const sb = getSupabaseClient();
   if (sb) {
+    await ensureSupabaseSeeded(sb);
     const { data, error } = await sb
       .from('menu_items')
       .select('*')
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false });
 
-    if (!error && Array.isArray(data) && data.length > 0) {
-      return data.map(mapDbRowToMenuItem);
-    }
     if (error) {
-      console.warn('Supabase getMenuItems fallback to local:', error.message);
+      throw new ApiError(500, `Supabase menu fetch failed: ${error.message}`);
     }
+    return Array.isArray(data) ? data.map(mapDbRowToMenuItem) : [];
   }
   return loadMenuLocal();
 }
@@ -373,6 +482,7 @@ export async function createMenuItem(itemData: Partial<MenuItem>): Promise<MenuI
 
   const sb = getSupabaseClient();
   if (sb) {
+    await ensureSupabaseSeeded(sb);
     const { data, error } = await sb
       .from('menu_items')
       .insert(mapMenuItemToDbRow(newItem))
@@ -451,18 +561,17 @@ export async function deleteMenuItem(id: string): Promise<boolean> {
 export async function getCategories(): Promise<MenuCategory[]> {
   const sb = getSupabaseClient();
   if (sb) {
+    await ensureSupabaseSeeded(sb);
     const { data, error } = await sb
       .from('categories')
       .select('*')
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: true });
 
-    if (!error && Array.isArray(data) && data.length > 0) {
-      return data.map(mapDbRowToCategory);
-    }
     if (error) {
-      console.warn('Supabase getCategories fallback to local:', error.message);
+      throw new ApiError(500, `Supabase categories fetch failed: ${error.message}`);
     }
+    return Array.isArray(data) ? data.map(mapDbRowToCategory) : [];
   }
   return loadCategoriesLocal();
 }
@@ -537,11 +646,7 @@ export async function createCategory(catData: Partial<MenuCategory>): Promise<Me
 
   const sb = getSupabaseClient();
   if (sb) {
-    // Ensure default categories exist before inserting new custom category if table was empty
-    const { count } = await sb.from('categories').select('*', { count: 'exact', head: true });
-    if (count === 0) {
-      await sb.from('categories').upsert(defaultCategories.map(mapCategoryToDbRow));
-    }
+    await ensureSupabaseSeeded(sb);
 
     const { data, error } = await sb
       .from('categories')

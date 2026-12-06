@@ -1,16 +1,24 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import type { MenuItem, MenuCategory } from '../types';
 
-// Load Supabase cloud credentials from Vite environment variables
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+// Load Supabase cloud credentials from Vite / Vercel environment variables
+const supabaseUrl = (
+  import.meta.env.VITE_SUPABASE_URL ||
+  import.meta.env.NEXT_PUBLIC_SUPABASE_URL ||
+  ''
+).trim();
+const supabaseAnonKey = (
+  import.meta.env.VITE_SUPABASE_ANON_KEY ||
+  import.meta.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  ''
+).trim();
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
   supabaseAnonKey &&
-  supabaseUrl.trim() !== '' &&
-  supabaseAnonKey.trim() !== '' &&
-  !supabaseUrl.includes('placeholder')
+  supabaseUrl.startsWith('http') &&
+  !supabaseUrl.includes('placeholder') &&
+  !supabaseUrl.includes('your-project')
 );
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured

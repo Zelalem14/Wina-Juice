@@ -64,6 +64,77 @@ export const menuService = {
   },
 
   /**
+   * Verify real cloud database connectivity (checks client Supabase OR backend /api/health)
+   */
+  async checkDatabaseHealth(): Promise<{
+    connected: boolean;
+    mode: 'supabase' | 'temporary_fallback';
+    warning: string | null;
+  }> {
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const [{ error: catErr }, { error: itemErr }] = await Promise.all([
+          supabase.from('categories').select('*', { count: 'exact', head: true }),
+          supabase.from('menu_items').select('*', { count: 'exact', head: true }),
+        ]);
+
+        if (catErr || itemErr) {
+          const msg = catErr?.message || itemErr?.message || 'Supabase tables missing';
+          return {
+            connected: false,
+            mode: 'temporary_fallback',
+            warning: `Supabase connected, but database tables are not ready (${msg}). Open Supabase SQL Editor and run supabase/schema.sql.`,
+          };
+        }
+
+        return { connected: true, mode: 'supabase', warning: null };
+      } catch (err: any) {
+        return {
+          connected: false,
+          mode: 'temporary_fallback',
+          warning: `Could not reach Supabase: ${err?.message || 'Unknown error'}`,
+        };
+      }
+    }
+
+    try {
+      const res = await fetch('/api/health', {
+        headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+      });
+      if (res.ok) {
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          const data = await res.json();
+          if (data.mode === 'supabase' && data.tablesReady) {
+            return { connected: true, mode: 'supabase', warning: null };
+          }
+          if (data.mode === 'supabase' && !data.tablesReady) {
+            return {
+              connected: false,
+              mode: 'temporary_fallback',
+              warning: `Supabase env vars found on server, but tables are missing (${data.error || ''}). Run supabase/schema.sql in Supabase SQL Editor.`,
+            };
+          }
+          return {
+            connected: false,
+            mode: 'temporary_fallback',
+            warning:
+              data.error ||
+              'Supabase is not connected yet. Changes will be erased when the server restarts. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Vercel and Redeploy.',
+          };
+        }
+      }
+    } catch {}
+
+    return {
+      connected: false,
+      mode: 'temporary_fallback',
+      warning:
+        'Supabase environment variables are not loaded. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Vercel and click Redeploy.',
+    };
+  },
+
+  /**
    * Fetch all menu items from centralized cloud database or API server
    */
   async fetchMenuItems(): Promise<MenuItem[]> {
@@ -187,6 +258,7 @@ export const menuService = {
 
     // 1. Supabase Cloud Database
     if (isSupabaseConfigured && supabase) {
+      await autoSeedSupabaseIfEmpty();
       const dbRow = mapMenuItemToDbRow(newItem);
       const { data, error } = await supabase
         .from('menu_items')
