@@ -195,7 +195,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
   const filteredMenuItems = useMemo(() => {
     if (!isSearching) return menuItems;
     return menuItems.filter((item) => itemMatchesSearch(item, searchQuery));
-  }, [searchQuery, isSearching]);
+  }, [menuItems, searchQuery, isSearching]);
 
   const filteredExtraItems = useMemo(() => {
     if (!isSearching) return extraItems;
@@ -221,14 +221,14 @@ export const MenuPage: React.FC<MenuPageProps> = ({
       return categories.filter((c) => c.id === selectedCategory);
     }
     return categories;
-  }, [isSearching, selectedCategory]);
+  }, [categories, isSearching, selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-[#fbfbf9] text-stone-800 pb-20">
+    <div className="min-h-screen bg-[#fbfbf9] text-stone-800 pb-24">
       {/* 1. TOP HEADER BANNER */}
-      <section className="bg-gradient-to-b from-emerald-950 via-emerald-900 to-emerald-950 text-white py-8 sm:py-12 px-3 sm:px-4 relative overflow-hidden">
+      <section className="bg-gradient-to-b from-emerald-950 via-emerald-900 to-emerald-950 text-white py-8 sm:py-10 lg:py-12 px-3 sm:px-4 md:px-6 lg:px-8 relative overflow-hidden">
         <div className="absolute top-0 right-0 -mr-20 -mt-20 w-72 sm:w-80 h-72 sm:h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-        <div className="max-w-7xl mx-auto relative z-10 text-center">
+        <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1640px] mx-auto relative z-10 text-center">
           <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-emerald-800/80 border border-emerald-500/40 text-emerald-200 text-[11px] sm:text-xs font-semibold mb-3 sm:mb-4 backdrop-blur-sm">
             <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
             <span>Official Digital Menu • 100% Verified Prices</span>
@@ -267,30 +267,28 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
       {/* 2. STICKY HORIZONTAL CATEGORY NAVIGATION BAR */}
       <div
-        className="sticky z-30 bg-[#fbfbf9]/95 backdrop-blur-md border-b border-stone-200/90 py-2 sm:py-2.5 px-3 sm:px-4 lg:px-6 shadow-xs"
+        className="sticky z-30 bg-[#fbfbf9]/95 backdrop-blur-md border-b border-stone-200/90 py-2 sm:py-2.5 px-3 sm:px-4 md:px-6 lg:px-8 shadow-xs"
         style={{ top: `${headerHeight}px` }}
       >
-        <div className="max-w-7xl xl:max-w-[1360px] 2xl:max-w-[1500px] mx-auto relative flex items-center">
-          {/* Subtle Left Scroll Button & Indicator (Desktop) */}
+        <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1640px] mx-auto relative flex items-center sm:gap-2">
+          {/* Left Scroll Button (Desktop / Tablet flanking button so it never overlaps pills) */}
           {canScrollLeft && (
-            <div className="hidden sm:flex absolute left-0 top-0 bottom-0 z-20 items-center pr-5 pl-0.5 bg-gradient-to-r from-[#fbfbf9] via-[#fbfbf9]/95 to-transparent pointer-events-none">
-              <button
-                type="button"
-                onClick={() => scrollCategoryNav('left')}
-                className="w-8 h-8 rounded-full bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-800 border border-stone-200/90 shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95 pointer-events-auto cursor-pointer"
-                title="Scroll categories left"
-                aria-label="Scroll categories left"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => scrollCategoryNav('left')}
+              className="hidden sm:flex w-8 h-8 rounded-full bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-800 border border-stone-200/90 shadow-sm items-center justify-center shrink-0 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              title="Scroll categories left"
+              aria-label="Scroll categories left"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
           )}
 
           {/* Horizontal Food Category Navigation Bar */}
           <div
             ref={categoryScrollRef}
             onScroll={updateScrollIndicators}
-            className="w-full flex items-center gap-1.5 sm:gap-2 lg:gap-2.5 overflow-x-auto no-scrollbar scroll-smooth py-1 px-1"
+            className="w-full min-w-0 flex-1 flex items-center gap-1.5 sm:gap-2 lg:gap-2.5 overflow-x-auto no-scrollbar scroll-smooth py-1 px-1"
           >
             {/* All Categories Button */}
             <button
@@ -347,9 +345,9 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                     }
                     (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                   }}
-                  className={`flex items-center gap-1.5 px-3 sm:px-4 lg:px-4.5 py-1.5 sm:py-2 lg:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold shrink-0 whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 lg:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold shrink-0 whitespace-nowrap transition-all duration-200 cursor-pointer ${
                     isActive
-                      ? 'bg-emerald-700 text-white shadow-md shadow-emerald-900/10 scale-[1.02] border border-emerald-700'
+                      ? 'bg-emerald-700 !text-white shadow-md shadow-emerald-900/10 scale-[1.02] border border-emerald-700'
                       : hasMatches
                       ? 'bg-white text-stone-700 hover:bg-stone-50 hover:text-emerald-800 border border-stone-200/90 hover:border-emerald-300'
                       : 'bg-stone-100/70 text-stone-400 border border-stone-200/50 opacity-60'
@@ -371,25 +369,23 @@ export const MenuPage: React.FC<MenuPageProps> = ({
             })}
           </div>
 
-          {/* Subtle Right Scroll Button & Indicator (Desktop) */}
+          {/* Right Scroll Button (Desktop / Tablet flanking button so it never overlaps pills) */}
           {canScrollRight && (
-            <div className="hidden sm:flex absolute right-0 top-0 bottom-0 z-20 items-center pl-5 pr-0.5 bg-gradient-to-l from-[#fbfbf9] via-[#fbfbf9]/95 to-transparent pointer-events-none">
-              <button
-                type="button"
-                onClick={() => scrollCategoryNav('right')}
-                className="w-8 h-8 rounded-full bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-800 border border-stone-200/90 shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95 pointer-events-auto cursor-pointer"
-                title="Scroll categories right"
-                aria-label="Scroll categories right"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => scrollCategoryNav('right')}
+              className="hidden sm:flex w-8 h-8 rounded-full bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-800 border border-stone-200/90 shadow-sm items-center justify-center shrink-0 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              title="Scroll categories right"
+              aria-label="Scroll categories right"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           )}
         </div>
       </div>
 
       {/* 3. MENU CONTENT SECTIONS */}
-      <div id="menu-content-top" className="max-w-7xl xl:max-w-[1360px] 2xl:max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-6 sm:pt-10 scroll-mt-44 sm:scroll-mt-48 lg:scroll-mt-52">
+      <div id="menu-content-top" className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-6 sm:pt-10 scroll-mt-44 sm:scroll-mt-48 lg:scroll-mt-52">
         {/* Search Results Summary Banner */}
         {isSearching && (
           <div className="mb-8 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
@@ -615,7 +611,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
                     {items.map((item) => (
                       <MenuItemCard
                         key={item.id}

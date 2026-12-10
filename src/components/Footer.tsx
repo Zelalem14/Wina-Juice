@@ -13,7 +13,7 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="bg-stone-900 text-stone-300 pt-10 sm:pt-12 pb-24 sm:pb-20 md:pb-8 px-4 border-t border-stone-800 relative z-10">
-      <div className="max-w-7xl xl:max-w-[1360px] 2xl:max-w-[1500px] mx-auto">
+      <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1640px] mx-auto">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 mb-8 sm:mb-10">
           {/* Brand Info */}
           <div className="sm:col-span-2">

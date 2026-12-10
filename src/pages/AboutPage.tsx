@@ -40,7 +40,7 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 2. RESTAURANT STORY & COMMITMENT */}
-      <section className="py-12 px-4 max-w-6xl mx-auto">
+      <section className="py-12 px-4 md:px-6 lg:px-8 max-w-6xl xl:max-w-7xl 2xl:max-w-[1440px] mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-3">
@@ -106,8 +106,8 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 3. POPULAR FOOD & BEVERAGES (Plain Text Food Names, Non-Clickable) */}
-      <section className="pt-10 sm:pt-12 pb-6 sm:pb-8 px-4 bg-stone-100/80 border-t border-stone-200">
-        <div className="max-w-6xl mx-auto">
+      <section className="pt-10 sm:pt-12 pb-6 sm:pb-8 px-4 md:px-6 lg:px-8 bg-stone-100/80 border-t border-stone-200">
+        <div className="max-w-6xl xl:max-w-7xl 2xl:max-w-[1440px] mx-auto">
           <div className="mb-6 sm:mb-8">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-2">
               <Utensils className="w-3.5 h-3.5" />
@@ -118,7 +118,7 @@ export const AboutPage: React.FC = () => {
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
             {categories.slice(0, 8).map((cat) => (
               <div
                 key={cat.id}

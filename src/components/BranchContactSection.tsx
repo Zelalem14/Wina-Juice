@@ -4,8 +4,8 @@ import { Phone, MapPin, Clock, CheckCircle2 } from 'lucide-react';
 
 export const BranchContactSection: React.FC = () => {
   return (
-    <section id="branches-section" className="py-8 sm:py-12 px-3 sm:px-4 bg-stone-100/70 border-t border-b border-stone-200 scroll-mt-20">
-      <div className="max-w-7xl mx-auto">
+    <section id="branches-section" className="py-8 sm:py-12 px-3 sm:px-4 md:px-6 lg:px-8 bg-stone-100/70 border-t border-b border-stone-200 scroll-mt-20">
+      <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1640px] mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-2 sm:mb-3">
             <MapPin className="w-3.5 h-3.5" />

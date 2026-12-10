@@ -13,7 +13,7 @@ export const BranchesPage: React.FC = () => {
       {/* 1. TOP HERO BANNER */}
       <section className="bg-gradient-to-b from-emerald-950 via-emerald-900 to-emerald-950 text-white py-8 sm:py-14 px-3 sm:px-4 relative overflow-hidden">
         <div className="absolute top-0 right-0 -mr-20 -mt-20 w-72 sm:w-80 h-72 sm:h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-        <div className="max-w-7xl mx-auto relative z-10 text-center">
+        <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1640px] mx-auto relative z-10 text-center">
           <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-emerald-800/80 border border-emerald-500/40 text-emerald-200 text-[11px] sm:text-xs font-semibold mb-3 sm:mb-4 backdrop-blur-sm">
             <MapPin className="w-3.5 h-3.5 text-emerald-300" />
             <span>6 Addis Ababa Branches • ስድስት ቅርንጫፎች</span>

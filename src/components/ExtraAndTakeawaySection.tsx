@@ -4,7 +4,7 @@ import { PlusCircle, PackageCheck } from 'lucide-react';
 
 export const ExtraAndTakeawaySection: React.FC = () => {
   return (
-    <section className="py-10 px-4 max-w-7xl mx-auto">
+    <section className="py-10 px-4 md:px-6 lg:px-8 max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1640px] mx-auto">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* ተጨማሪ / Extra Section (Takes 2 cols on lg) */}
         <div className="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border-2 border-emerald-600 shadow-sm">

@@ -51,10 +51,10 @@ export const CategoryPage: React.FC = () => {
   const isExtraTakeaway = categoryId === 'extra-takeaway';
 
   return (
-    <div className="min-h-screen bg-[#fbfbf9] text-stone-800 pb-16">
+    <div className="min-h-screen bg-[#fbfbf9] text-stone-800 pb-24">
       {/* 1. TOP BREADCRUMB & CONTROLS BAR */}
-      <div className="bg-white border-b border-stone-200 sticky top-[54px] sm:top-[68px] z-30 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <div className="bg-white border-b border-stone-200 sticky top-[54px] sm:top-[68px] md:top-[126px] lg:top-[110px] z-30 shadow-2xs">
+        <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1640px] mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           {/* Breadcrumbs Navigation */}
           <div className="flex items-center gap-1.5 text-xs text-stone-500 font-medium">
             <Link to="/" className="hover:text-emerald-700 transition-colors flex items-center gap-1">
@@ -92,8 +92,8 @@ export const CategoryPage: React.FC = () => {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
 
-        <div className="absolute inset-0 max-w-7xl mx-auto px-4 flex flex-col justify-end pb-6 sm:pb-8">
-          <div className="max-w-2xl">
+        <div className="absolute inset-0 max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1640px] mx-auto px-4 md:px-6 lg:px-8 flex flex-col justify-end pb-6 sm:pb-8">
+          <div className="max-w-3xl">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600/80 backdrop-blur-sm text-white text-[11px] sm:text-xs font-bold mb-2">
               <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
               <span>
@@ -105,9 +105,11 @@ export const CategoryPage: React.FC = () => {
 
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold font-serif text-white tracking-tight">
               {currentCategory.nameEn}
-              <span className="text-emerald-400 font-sans font-bold text-xl sm:text-3xl ml-2 sm:ml-3">
-                / {currentCategory.nameAm}
-              </span>
+              {currentCategory.nameAm && (
+                <span className="inline-block text-emerald-400 font-sans font-bold text-xl sm:text-3xl ml-2 sm:ml-3">
+                  / {currentCategory.nameAm}
+                </span>
+              )}
             </h1>
 
             <p className="text-stone-300 text-xs sm:text-sm mt-2 max-w-xl leading-relaxed">
@@ -118,7 +120,7 @@ export const CategoryPage: React.FC = () => {
       </div>
 
       {/* 3. MAIN CONTENT AREA */}
-      <div className="max-w-7xl xl:max-w-[1360px] 2xl:max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-8">
+      <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-8">
         {/* Search Filter Within Category (for categories with items) */}
         {!isExtraTakeaway && (
           <div className="mb-8 max-w-md relative">
@@ -145,7 +147,7 @@ export const CategoryPage: React.FC = () => {
         {!isExtraTakeaway && (
           <>
             {categoryItems.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
                 {categoryItems.map((item) => (
                   <MenuItemCard
                     key={item.id}

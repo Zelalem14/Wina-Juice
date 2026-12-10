@@ -113,7 +113,7 @@ export const QRCodePage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-h-[calc(100vh-110px)] bg-[#fbfbf9] flex items-center justify-center px-4 py-4 sm:py-6 relative overflow-hidden">
+    <div className="flex-1 min-h-[calc(100vh-110px)] md:min-h-0 bg-[#fbfbf9] flex items-center justify-center px-4 py-4 sm:py-6 md:py-4 relative overflow-hidden">
       {/* Subtle brand ambient background glows */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-emerald-500/8 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-orange-500/8 rounded-full blur-3xl pointer-events-none" />
@@ -140,10 +140,10 @@ export const QRCodePage: React.FC = () => {
             <img
               src={qrDataUrl}
               alt="Wina Juice Digital Menu QR Code"
-              className="w-48 h-48 sm:w-56 sm:h-56 object-contain rounded-xl block mx-auto"
+              className="w-48 h-48 sm:w-52 sm:h-52 lg:w-44 lg:h-44 xl:w-52 xl:h-52 object-contain rounded-xl block mx-auto"
             />
           ) : (
-            <div className="w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center text-xs text-stone-400 bg-stone-50 rounded-xl">
+            <div className="w-48 h-48 sm:w-52 sm:h-52 lg:w-44 lg:h-44 xl:w-52 xl:h-52 flex items-center justify-center text-xs text-stone-400 bg-stone-50 rounded-xl">
               Generating QR code...
             </div>
           )}
