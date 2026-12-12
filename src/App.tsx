@@ -21,6 +21,7 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminMenuPage } from './pages/admin/AdminMenuPage';
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
 import { branchContacts } from './data/menuData';
+import { SHOW_CUSTOMER_QR_CODE } from './config/features';
 import { ArrowUp } from 'lucide-react';
 
 function AppContent() {
@@ -70,7 +71,7 @@ function AppContent() {
       {/* Main Top Navbar (Hidden on Admin routes) */}
       {!isAdminRoute && (
         <Navbar
-          onOpenQRCode={() => setIsQRModalOpen(true)}
+          onOpenQRCode={() => SHOW_CUSTOMER_QR_CODE && setIsQRModalOpen(true)}
           selectedBranch={selectedBranch}
           setSelectedBranch={setSelectedBranch}
           onOpenCallModal={() => setIsCallModalOpen(true)}
@@ -115,9 +116,9 @@ function AppContent() {
           {/* Dedicated Category Pages */}
           <Route path="/category/:categoryId" element={<CategoryPage />} />
 
-          {/* Dedicated Digital QR Code Page */}
-          <Route path="/qrcode" element={<QRCodePage />} />
-          <Route path="/qr" element={<QRCodePage />} />
+          {/* Dedicated Digital QR Code Page (gated by feature flag while temporarily hidden) */}
+          <Route path="/qrcode" element={SHOW_CUSTOMER_QR_CODE ? <QRCodePage /> : <Navigate to="/" replace />} />
+          <Route path="/qr" element={SHOW_CUSTOMER_QR_CODE ? <QRCodePage /> : <Navigate to="/" replace />} />
 
           {/* Admin Routes */}
           <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -154,7 +155,7 @@ function AppContent() {
       )}
 
       {/* QR Code & Printable Table Card Modal */}
-      {!isAdminRoute && (
+      {!isAdminRoute && SHOW_CUSTOMER_QR_CODE && (
         <QRCodeModal
           isOpen={isQRModalOpen}
           onClose={() => setIsQRModalOpen(false)}

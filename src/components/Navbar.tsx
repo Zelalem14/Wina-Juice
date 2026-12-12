@@ -12,6 +12,7 @@ import {
   Search
 } from 'lucide-react';
 import { branchContacts } from '../data/menuData';
+import { SHOW_CUSTOMER_QR_CODE } from '../config/features';
 
 interface NavbarProps {
   onOpenQRCode?: () => void;
@@ -365,22 +366,24 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </Link>
 
                   {/* 2. QR Code Section */}
-                  <Link
-                    to="/qrcode"
-                    onClick={closeMobileMenu}
-                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-white text-black hover:bg-stone-100 active:scale-[0.98] transition-all duration-200 text-left group shadow-sm"
-                    title="View & Download Digital QR Code"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-7 h-7 flex items-center justify-center shrink-0 bg-transparent text-emerald-700 group-hover:scale-110 transition-transform">
-                        <QrCode className="w-4 h-4 stroke-[2.5]" />
+                  {SHOW_CUSTOMER_QR_CODE && (
+                    <Link
+                      to="/qrcode"
+                      onClick={closeMobileMenu}
+                      className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-white text-black hover:bg-stone-100 active:scale-[0.98] transition-all duration-200 text-left group shadow-sm"
+                      title="View & Download Digital QR Code"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-7 h-7 flex items-center justify-center shrink-0 bg-transparent text-emerald-700 group-hover:scale-110 transition-transform">
+                          <QrCode className="w-4 h-4 stroke-[2.5]" />
+                        </div>
+                        <span className="font-extrabold text-xs sm:text-sm text-black transition-colors truncate">
+                          Digital QR Code
+                        </span>
                       </div>
-                      <span className="font-extrabold text-xs sm:text-sm text-black transition-colors truncate">
-                        Digital QR Code
-                      </span>
-                    </div>
-                    <ChevronRight className="w-4 h-4 stroke-[2.5] text-stone-500 group-hover:text-black group-hover:translate-x-0.5 transition-all shrink-0 ml-1.5" />
-                  </Link>
+                      <ChevronRight className="w-4 h-4 stroke-[2.5] text-stone-500 group-hover:text-black group-hover:translate-x-0.5 transition-all shrink-0 ml-1.5" />
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
