@@ -31,6 +31,17 @@ const MenuDataContext = createContext<MenuDataContextType | undefined>(undefined
 const LOCAL_MENU_CACHE_KEY = 'wina_cached_menu_v2';
 const LOCAL_CAT_CACHE_KEY = 'wina_cached_categories_v2';
 
+/** Strip deprecated Club Sandwich typo priceNote even if still present in cloud DB or browser cache. */
+function normalizeMenuItems(items: MenuItem[]): MenuItem[] {
+  return items.map((item) => {
+    if (item.priceNote && /6850|typographical artifact/i.test(item.priceNote)) {
+      const { priceNote: _removed, ...rest } = item;
+      return rest;
+    }
+    return item;
+  });
+}
+
 export const MenuDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { token } = useAdminAuth();
 
@@ -40,7 +51,7 @@ export const MenuDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const cached = localStorage.getItem(LOCAL_MENU_CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) return normalizeMenuItems(parsed);
       }
     } catch {}
     return defaultMenuItems.map((item) => ({
@@ -90,8 +101,10 @@ export const MenuDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         menuService.checkDatabaseHealth(),
       ]);
 
-      if (Array.isArray(items) && items.length > 0) {
-        setMenuItems(items);
+      const normalizedItems = Array.isArray(items) ? normalizeMenuItems(items) : [];
+
+      if (normalizedItems.length > 0) {
+        setMenuItems(normalizedItems);
       }
       if (Array.isArray(cats) && cats.length > 0) {
         setCategories(cats);
@@ -100,7 +113,7 @@ export const MenuDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setIsCloudConnected(health.connected);
       setCloudWarning(health.warning);
 
-      updateLocalCache(items, cats);
+      updateLocalCache(normalizedItems, cats);
       setLastSyncedAt(new Date());
     } catch (err: any) {
       console.warn('Menu data fetch notice:', err);

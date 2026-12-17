@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Heart, ShieldCheck, Clock, MapPin } from 'lucide-react';
+import { ShieldCheck, Clock, MapPin } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   const location = useLocation();
@@ -91,9 +91,7 @@ export const Footer: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 sm:gap-3 sm:pr-16">
             <div className="flex items-center gap-1">
-              <span>Built with</span>
-              <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
-              <span>for Wina Juice Customers across Addis Ababa</span>
+              <span>Built by <span className="text-stone-300 font-semibold">Zelalem Beyene</span></span>
             </div>
             <span className="text-stone-700 hidden sm:inline">•</span>
             <Link
